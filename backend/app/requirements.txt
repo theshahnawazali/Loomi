@@ -6,3 +6,8 @@ pydantic
 pydantic[email]
 PyJWT
 bcrypt==4.2.1
+psycopg2
+python-dotenv
+supabase
+starlette
+python-jose[cryptography]
