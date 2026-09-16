@@ -1,0 +1,2 @@
+SECRET_KEY = "68258tcotoq711dboaw79u4" 
+ALGORITHM = "HS256"
