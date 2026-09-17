@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from app.database.dependancies import get_db
 from app.models import *
-
+from datetime import datetime, timezone
 
 router = APIRouter(tags=["Project"])
 
@@ -93,6 +93,7 @@ def update_name(
 
     if project:
         project.project_name = name
+        project.updated_at = datetime.now(timezone=True)
         db.add(project)
         db.commit()
 
@@ -111,12 +112,15 @@ def update_name(
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
 ):
+    description = description.strip()
+
     project = db.scalar(
         select(Projects).where(Projects.id == project_id and Projects.user_id == user["user_id"])
     )
 
     if project:
         project.description = description
+        project.updated_at = datetime.now(timezone=True)
         db.add(project)
         db.commit()
 

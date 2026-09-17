@@ -11,3 +11,8 @@ python-dotenv
 supabase
 starlette
 python-jose[cryptography]
+celery
+pandas
+numpy
+celery[redis]
+python-multipart

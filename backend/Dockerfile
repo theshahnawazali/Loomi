@@ -14,3 +14,7 @@ RUN pip install --upgrade pip
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+
+ENV PYTHONPATH=/app
+
+CMD ["celery", "-A", "app.database.celery_app", "worker", "--loglevel=info"]
