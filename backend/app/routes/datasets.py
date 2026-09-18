@@ -1,3 +1,4 @@
+import io
 import uuid
 import pandas as pd
 from io import StringIO
@@ -9,6 +10,9 @@ from app.database.dependancies import get_db
 from app.models import *
 from app.database.connection import get_supabase
 from app.tasks.profiling import profileDF
+from app.schemas.datasets import DatasetId
+from sqlalchemy import select
+from app.database.connection import get_supabase
 
 
 router = APIRouter(tags=["Datesets"])
@@ -100,3 +104,113 @@ async def upload_datasets(
             status_code=400,
             detail="Database integrity error."
         )
+
+
+@router.get("/datasets/{dataset_id}")
+async def get_dataset_info(
+    dataset_id : int,
+    db : Session = Depends(get_db),
+    user = Depends(get_current_user),
+):
+    dataset = db.scalar(
+        select(Datasets).where(Datasets.id == dataset_id)
+    )
+
+    if dataset:
+        return {
+            "id" : dataset.id,
+            "name" : dataset.name,
+            "rows" : dataset.row_count,
+            "columns" : dataset.column_count,
+            "size" : dataset.file_size
+        }
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="No dataset found with this dataset id."
+        )
+
+@router.get("/datasets/{project_id}/preview")
+async def dataset_preview(
+    project_id : int,
+    db : Session = Depends(get_db),
+    user = Depends(get_current_user)
+):
+    dataset = db.scalar(
+        select(Datasets).where(Datasets.id == project_id)
+    )
+
+    if dataset:
+        supabase =  await get_supabase()
+
+        file_bytes = await supabase.storage.from_("datasets").download(dataset.file_path)
+        df = pd.read_csv(io.BytesIO(file_bytes))
+
+        preview = df.head(10).astype(object).where(
+            pd.notna(df.head(10)), None
+        ).to_dict(orient="records")
+
+        return preview
+
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="No dataset found with this dataset id."
+        )
+
+@router.get("/project/{project_id}/datasets")
+async def dataset_preview(
+    project_id : int,
+    db : Session = Depends(get_db),
+    user = Depends(get_current_user)
+):
+    dataset = db.scalar(
+        select(Datasets).where(Datasets.id == project_id)
+    )
+
+    if dataset:
+        supabase =  await get_supabase()
+
+        file_bytes = await supabase.storage.from_("datasets").download(dataset.file_path)
+        df = pd.read_csv(io.BytesIO(file_bytes))
+
+        preview = df.astype(object).where(
+            pd.notna(df.head(10)), None
+        ).to_dict(orient="records")
+
+        return preview
+
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="No dataset found with this dataset id."
+        )
+
+@router.delete("/datasets/{dataset_id}")
+async def delete_datasets(
+    dataset_id : int,
+    db : Session = Depends(get_db),
+    user = Depends(get_current_user)
+):
+    dataset = db.scalar(
+        select(Datasets).where(Datasets.id == dataset_id)
+    )
+
+    if dataset:
+        supabase = await get_supabase()
+
+        responce = await supabase.storage.from_("datasets").remove([dataset.file_path])
+
+        profiles = db.scalars(
+            select(DatasetProfiling).where(DatasetProfiling.dataset_id == dataset.id)
+        )
+
+        db.delete(profiles)
+        db.delete(dataset)
+
+        db.commit()
+
+        return {
+            "message" : "Dataset delete successfull.",
+            "responce" : responce
+        }
