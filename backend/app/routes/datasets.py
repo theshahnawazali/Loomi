@@ -186,6 +186,19 @@ async def dataset_preview(
             detail="No dataset found with this dataset id."
         )
 
+@router.get("/datasets/{dataset_id}/columns")
+async def get_columns(
+    dataset_id : int,
+    db : Session = Depends(get_db),
+    user = Depends(get_current_user)
+):
+    dataset = db.scalars(
+        select(DatasetProfiling).where(DatasetProfiling.dataset_id == dataset_id)
+    )
+
+    if dataset:
+        return [column for column in dataset]
+
 @router.delete("/datasets/{dataset_id}")
 async def delete_datasets(
     dataset_id : int,

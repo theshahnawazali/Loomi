@@ -6,17 +6,17 @@ from sqlalchemy.exc import IntegrityError
 from app.database.dependancies import get_db
 from app.models import *
 from datetime import datetime, timezone
+from app.schemas.projects import ProjectDeatils
 
 router = APIRouter(tags=["Project"])
 
 @router.post("/projects")
 def create_project(
-    project_name : str,
-    description : str,
+    data : ProjectDeatils,
     current_user = Depends(get_current_user),
     db : Session = Depends(get_db)
 ):
-    project_name = project_name.strip()
+    project_name = data.projectName.strip()
 
     if not project_name.strip():
         raise HTTPException(
@@ -28,7 +28,7 @@ def create_project(
         project = Projects(
             user_id = current_user["user_id"],
             project_name=project_name,
-            description=description,
+            description=data.description,
         )
 
         db.add(project)
@@ -93,7 +93,7 @@ def update_name(
 
     if project:
         project.project_name = name
-        project.updated_at = datetime.now(timezone=True)
+        project.updated_at = datetime.now(timezone.utc)
         db.add(project)
         db.commit()
 
@@ -120,7 +120,7 @@ def update_name(
 
     if project:
         project.description = description
-        project.updated_at = datetime.now(timezone=True)
+        project.updated_at = datetime.now(timezone.utc)
         db.add(project)
         db.commit()
 
