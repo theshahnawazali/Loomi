@@ -42,19 +42,32 @@ def profileDF(
 
         db.add(dataset)
 
+        NUMERICAL = ["int64", "float64", "float32", "int32"]
+
+
+
         for col in df.columns:
             null_count = int(df[col].isnull().sum())
             missing_count = int(df[col].isna().sum())
             unique_count = int(df[col].nunique())
             dtype = str(df[col].dtype)
 
-            profiling = DatasetProfiling(
+            is_catogorical = False
+
+            if dtype in NUMERICAL:
+                if df[col].nunique() > 5:
+                    is_catogorical = True
+
+                
+
+            profiling = DatasetConfigSchema(
                 dataset_id=dataset_id,
                 column_name=str(col),
                 dtypes=dtype,
                 missing_count=missing_count,
                 unique_count=unique_count,
                 null_count=null_count,
+                is_categorical = is_catogorical
             )
 
             db.add(profiling)

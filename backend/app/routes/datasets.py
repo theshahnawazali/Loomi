@@ -10,7 +10,7 @@ from app.database.dependancies import get_db
 from app.models import *
 from app.database.connection import get_supabase
 from app.tasks.profiling import profileDF
-from app.schemas.datasets import DatasetId
+from app.schemas.datasets import DatasetId, TargetColumn
 from sqlalchemy import select
 from app.database.connection import get_supabase
 
@@ -193,7 +193,7 @@ async def get_columns(
     user = Depends(get_current_user)
 ):
     dataset = db.scalars(
-        select(DatasetProfiling).where(DatasetProfiling.dataset_id == dataset_id)
+        select(DatasetConfigSchema).where(DatasetConfigSchema.dataset_id == dataset_id)
     )
 
     if dataset:
@@ -215,7 +215,7 @@ async def delete_datasets(
         responce = await supabase.storage.from_("datasets").remove([dataset.file_path])
 
         profiles = db.scalars(
-            select(DatasetProfiling).where(DatasetProfiling.dataset_id == dataset.id)
+            select(DatasetConfigSchema).where(DatasetConfigSchema.dataset_id == dataset.id)
         )
 
         db.delete(profiles)
@@ -227,3 +227,28 @@ async def delete_datasets(
             "message" : "Dataset delete successfull.",
             "responce" : responce
         }
+
+@router.post("/datasets/{dataset_id}/target")
+async def target_column(
+    data : TargetColumn,
+    db : Session = Depends(get_db),
+    user = Depends(get_current_user)
+):
+    dataset = db.scalar(
+        select(Datasets).where(Datasets.id == data.dataset_id)
+    )
+
+    if dataset:
+        try:
+            dataset.target_value = data.target
+            db.add(dataset)
+            db.commit()
+
+            return {
+                "message" : "Target column set succesfully."
+            }
+        except IntegrityError:
+            db.rollback()
+            return {
+                "message" : "Target column set unsuccesfull."
+            }

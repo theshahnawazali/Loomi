@@ -13,6 +13,7 @@ class Datasets(Base):
     file_size : Mapped[int] = mapped_column(Integer,nullable=False)
     row_count : Mapped[int] = mapped_column(Integer,nullable=False)
     column_count : Mapped[int] = mapped_column(Integer,nullable=False)
+    target_value : Mapped[str] = mapped_column(String(255),nullable=True)
     created_at : Mapped[DateTime] = mapped_column(DateTime(timezone=True),default=func.now())
 
     __table_args__ = (
