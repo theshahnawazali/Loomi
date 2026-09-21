@@ -3,11 +3,10 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from supabase import acreate_client
-from app.core.config import POSTGRES_ADMIN,POSTGRES_PASSWORD,DB
 
 load_dotenv()
 
-DATABASE_URL = f"postgresql+psycopg://{POSTGRES_ADMIN}:{POSTGRES_PASSWORD}@postgres:5432/{DB}"
+DATABASE_URL = os.getenv("SUPABASE_URL")
 
 engine = create_engine(DATABASE_URL, echo=False)
 
