@@ -19,29 +19,3 @@ class DatasetConfigSchema(Base):
     user_encode_strategy : Mapped[EncodeStrategy] = mapped_column(SQLEnum(EncodeStrategy),nullable=True,default=EncodeStrategy.NONE)
     is_categorical : Mapped[Boolean] = mapped_column(Boolean,nullable=True)
     config_json : Mapped[dict | None] = mapped_column(JSONB,nullable=True,default=dict)
-
-
-
-    # {
-    # "config_json": {
-    #     "Age": {
-    #     "imputation": {
-    #         "strategy": "mean",
-    #         "fill_with_0": false
-    #     },
-    #     "encoding": {
-    #         "strategy": null
-    #     }
-    #     },
-    #     "Gender": {
-    #     "imputation": {
-    #         "strategy": "most_frequent",
-    #         "fill_with_0": false
-    #     },
-    #     "encoding": {
-    #         "strategy": "onehot",
-    #         "handle_unknown": "ignore"
-    #     }
-    #     }
-    # }
-    # }

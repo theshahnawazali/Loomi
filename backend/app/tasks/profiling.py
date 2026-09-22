@@ -55,7 +55,7 @@ def profileDF(
             is_catogorical = False
 
             if dtype in NUMERICAL:
-                if df[col].nunique() > 5:
+                if df[col].nunique() < 5:
                     is_catogorical = True
 
                 

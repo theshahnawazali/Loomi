@@ -197,7 +197,7 @@ async def get_columns(
     )
 
     if dataset:
-        return [column for column in dataset]
+        return [column.column_name for column in dataset]
 
 @router.delete("/datasets/{dataset_id}")
 async def delete_datasets(
