@@ -1,56 +1,21 @@
 from app.core.config import SECRET_KEY, ALGORITHM
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Header
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import jwt, JWTError
+from app.database.connection import get_supabase
 
 security = HTTPBearer()
 
-def get_current_user(
-    credentials = Depends(security)
-):
-    token = credentials.credentials
+async def get_current_user(authorization: str = Header(...)):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid token")
 
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
+    token = authorization.split(" ", 1)[1]
+    supabase = await get_supabase()
 
-        user_id = payload.get("sub")
-        token_type = payload.get("type")
+    response = await supabase.auth.get_user(token)
 
-        if user_id is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Missing user ID"
-            )
+    if not response.user:
+        raise HTTPException(status_code=401, detail="Invalid token")
 
-        if token_type != "access":
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid token type"
-            )
-
-        return {
-            "user_id": int(user_id)
-        }
-
-    except HTTPException:
-        raise
-
-    except JWTError as e:
-        print("JWT ERROR:", repr(e))
-
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid token"
-        )
-
-    except (ValueError, TypeError) as e:
-        print("USER ID ERROR:", repr(e))
-
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid user ID"
-        )
+    return response.user
