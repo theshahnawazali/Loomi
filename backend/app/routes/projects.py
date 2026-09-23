@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from app.core.dependancies import get_current_user
 from sqlalchemy.orm import Session
 from sqlalchemy import select
@@ -7,11 +7,14 @@ from app.database.dependancies import get_db
 from app.models import *
 from datetime import datetime, timezone
 from app.schemas.projects import ProjectDeatils
+from app.core.limiter import limiter
 
 router = APIRouter(tags=["Project"])
 
 @router.post("/projects")
+@limiter.limit("5/minute")
 def create_project(
+    request : Request,
     data : ProjectDeatils,
     current_user = Depends(get_current_user),
     db : Session = Depends(get_db)
@@ -47,7 +50,9 @@ def create_project(
         )
 
 @router.get("/projects")
+@limiter.limit("5/minute")
 def get_all_projects(
+    request : Request,
     current_user = Depends(get_current_user),
     db : Session = Depends(get_db)
 ):
@@ -64,7 +69,9 @@ def get_all_projects(
         }
 
 @router.get("/projects/{project_id}")
+@limiter.limit("5/minute")
 def specific_project(
+    request : Request,
     project_id : int,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
@@ -81,7 +88,9 @@ def specific_project(
         }
 
 @router.patch("/projects/{id}/name")
+@limiter.limit("5/minute")
 def update_name(
+    request : Request,
     project_id : int,
     name : str,
     db : Session = Depends(get_db),
@@ -106,7 +115,9 @@ def update_name(
         }
 
 @router.patch("/projects/{id}/description")
+@limiter.limit("5/minute")
 def update_name(
+    request : Request,
     project_id : int,
     description : str,
     db : Session = Depends(get_db),
@@ -133,7 +144,9 @@ def update_name(
         }
 
 @router.delete("/projects/{project_id}")
+@limiter.limit("5/minute")
 def delete_project(
+    request : Request,
     project_id : int,
     user = Depends(get_current_user),
     db : Session = Depends(get_db)

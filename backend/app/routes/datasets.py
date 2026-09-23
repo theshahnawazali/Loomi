@@ -2,7 +2,7 @@ import io
 import uuid
 import pandas as pd
 from io import StringIO
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.core.dependancies import get_current_user
@@ -13,12 +13,15 @@ from app.tasks.profiling import profileDF
 from app.schemas.datasets import DatasetId, TargetColumn
 from sqlalchemy import select
 from app.database.connection import get_supabase
+from app.core.limiter import limiter
 
 
 router = APIRouter(tags=["Datesets"])
 
 @router.post("/projects/{project_id}/datasets")
+@limiter.limit("5/minute")
 async def upload_datasets(
+    request : Request,
     filename : str,
     project_id : int,
     file : UploadFile = File(...),
@@ -107,7 +110,9 @@ async def upload_datasets(
 
 
 @router.get("/datasets/{dataset_id}")
+@limiter.limit("5/minute")
 async def get_dataset_info(
+    request : Request,
     dataset_id : int,
     db : Session = Depends(get_db),
     user = Depends(get_current_user),
@@ -131,7 +136,9 @@ async def get_dataset_info(
         )
 
 @router.get("/datasets/{project_id}/preview")
+@limiter.limit("5/minute")
 async def dataset_preview(
+    request : Request,
     project_id : int,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
@@ -159,7 +166,9 @@ async def dataset_preview(
         )
 
 @router.get("/project/{project_id}/datasets")
+@limiter.limit("5/minute")
 async def dataset_preview(
+    request : Request,
     project_id : int,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
@@ -187,7 +196,9 @@ async def dataset_preview(
         )
 
 @router.get("/datasets/{dataset_id}/columns")
+@limiter.limit("5/minute")
 async def get_columns(
+    request : Request,
     dataset_id : int,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
@@ -200,7 +211,9 @@ async def get_columns(
         return [column for column in dataset]
 
 @router.delete("/datasets/{dataset_id}")
+@limiter.limit("5/minute")
 async def delete_datasets(
+    request : Request,
     dataset_id : int,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
@@ -229,7 +242,9 @@ async def delete_datasets(
         }
 
 @router.post("/datasets/{dataset_id}/target")
+@limiter.limit("5/minute")
 async def target_column(
+    request : Request,
     data : TargetColumn,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)

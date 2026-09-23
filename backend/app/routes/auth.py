@@ -1,6 +1,6 @@
 import re
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from app.exceptions import *
 from app.models import *
 from app.schemas.auth import SignUp, Login, RefreshToken, ResetPassword
@@ -11,14 +11,17 @@ from sqlalchemy import select
 from app.database.connection import get_supabase
 from supabase_auth.errors import AuthApiError
 from app.core.dependancies import get_current_user
+from app.core.limiter import limiter
 
 
 router = APIRouter(tags=["auth"])
 
 @router.post("/auth/signup")
+@limiter.limit("5/minute")
 async def signup(
+    request : Request,
     data : SignUp,
-    db : Session = Depends(get_db)
+    db : Session = Depends(get_db),
 ):
     if data.email == "" or data.password == "" or data.name == "":
         raise InputFieldCannotBeEmpty
@@ -54,7 +57,9 @@ async def signup(
         )
 
 @router.post("/auth/login")
+@limiter.limit("5/minute")
 async def login(
+    request : Request,
     data : Login,
     db : Session = Depends(get_db)
 ):
@@ -87,7 +92,9 @@ async def login(
         )
 
 @router.post("/auth/refresh")
+@limiter.limit("5/minute")
 async def refresh_token(
+    request : Request,
     data : RefreshToken,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
@@ -113,7 +120,9 @@ async def refresh_token(
 
 
 @router.get("/auth/logout")
+@limiter.limit("2/minute")
 async def user_logout(
+    request : Request,
     user = Depends(get_current_user)
 ):
     try:
@@ -131,13 +140,16 @@ async def user_logout(
 
 
 @router.get("/auth/me")
+@limiter.limit("5/minute")
 async def me(
+    request : Request,
     user  = Depends(get_current_user)
 ):
     return user
 
 @router.post("/auth/update-password")
 async def update_password(
+    request : Request,
     data : ResetPassword,
     user = Depends(get_current_user)
 ):
