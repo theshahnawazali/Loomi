@@ -2,7 +2,7 @@ from app.database.base import Base
 from sqlalchemy import Integer, String, ForeignKey, Boolean
 from sqlalchemy.orm import Mapped,mapped_column
 from sqlalchemy import Enum as SQLEnum
-from app.table_enums import ImputeStrategy,EncodeStrategy
+from app.enum.table_enums import ImputeStrategy,EncodeStrategy
 from sqlalchemy.dialects.postgresql import JSONB
 
 class DatasetConfigSchema(Base):
