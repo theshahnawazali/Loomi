@@ -4,6 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
 class Datasets(Base):
+    """Represents a user datasets stored in the database."""
     __tablename__ = "datasets"
 
     id : Mapped[int] = mapped_column(Integer,primary_key=True, index=True)

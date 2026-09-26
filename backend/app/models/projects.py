@@ -4,6 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
 class Projects(Base):
+    """Represents a user projects stored in the database."""
     __tablename__ = "projects"
 
     id : Mapped[int] = mapped_column(Integer,primary_key=True,index=True)

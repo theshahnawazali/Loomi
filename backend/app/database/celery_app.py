@@ -1,5 +1,6 @@
 from celery import Celery
 
+# Configure Celery with Redis as the message broker and result backend.
 celery = Celery(
     "redis",
     broker="redis://redis:6379/0",
@@ -9,6 +10,7 @@ celery = Celery(
     ]
 )
 
+# Configure task serialization and timezone settings.
 celery.conf.update(
     task_serializer="json",
     accept_content=["json"],
@@ -17,4 +19,5 @@ celery.conf.update(
     enable_utc=False,
 )
 
+# Automatically discover tasks from the app.tasks package.
 celery.autodiscover_tasks(["app.tasks"])

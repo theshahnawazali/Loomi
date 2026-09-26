@@ -7,6 +7,8 @@ from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
 
 class TrainingJobs(Base):
+    """Represents a user training data stored in the database."""
+    
     __tablename__ = "trainings"
 
     id : Mapped[int] = mapped_column(Integer,primary_key=True,index=True)

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import JSONB
 
 class Models(Base):
+    """Represents a user machine learning model stored in the database."""
     __tablename__ = "model"
 
     id : Mapped[int] = mapped_column(Integer,primary_key=True,index=True)

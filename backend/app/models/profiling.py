@@ -6,6 +6,7 @@ from app.enum.table_enums import ImputeStrategy,EncodeStrategy
 from sqlalchemy.dialects.postgresql import JSONB
 
 class DatasetConfigSchema(Base):
+    """Represents a user datasets profile stored in the database."""
     __tablename__ = "profiling"
 
     id : Mapped[int] = mapped_column(Integer,primary_key=True,index=True)

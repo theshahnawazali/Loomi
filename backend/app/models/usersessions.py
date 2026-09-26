@@ -4,6 +4,7 @@ from sqlalchemy.orm import mapped_column, Mapped
 from sqlalchemy.sql import func
 
 class UserSessions(Base):
+    """Represents a user sessions stored in the database."""
     __tablename__ = "sessions"
 
     id : Mapped[int] = mapped_column(Integer,primary_key=True, index=True)

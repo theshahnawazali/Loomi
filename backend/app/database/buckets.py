@@ -15,7 +15,7 @@ BUCKETS = {
 
 
 async def ensure_buckets():
-
+    """Ensure all required buckets exist; create them if they don't."""
     supabase = await get_supabase()
 
     existing_buckets = await supabase.storage.list_buckets()

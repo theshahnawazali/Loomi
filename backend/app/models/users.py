@@ -6,6 +6,8 @@ from pydantic import EmailStr
 
 
 class User(Base):
+    """Represents a user account stored in the database."""
+    
     __tablename__ = "users"
 
     id : Mapped[int] = mapped_column(Integer,primary_key=True, index=True)
