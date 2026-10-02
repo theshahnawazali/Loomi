@@ -46,3 +46,14 @@ async def preprocessing(
             status_code=409,
             detail="Configuration could not be saved due to a data conflict."
         )
+
+from app.ml.preprocessor import PreprocessingService
+@router.get("/training")
+async def get_data(
+    dataset_id : int
+):
+    data = await PreprocessingService().build_preprocessor(dataset_id)
+
+    # service = PreprocessingService().categorize_for_preprocessing(data)
+
+    return data
