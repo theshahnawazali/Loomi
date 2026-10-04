@@ -6,6 +6,7 @@ from app.database.dependancies import get_db
 from app.core.dependancies import get_current_user
 from app.models import *
 from app.schemas.training import Config
+from app.ml.preprocessor import PreprocessingService
 
 
 router = APIRouter(tags=["Training"])
@@ -47,7 +48,7 @@ async def preprocessing(
             detail="Configuration could not be saved due to a data conflict."
         )
 
-from app.ml.preprocessor import PreprocessingService
+
 @router.get("/training")
 async def get_data(
     dataset_id : int
