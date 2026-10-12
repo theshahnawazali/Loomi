@@ -17,4 +17,7 @@ COPY . .
 
 ENV PYTHONPATH=/app
 
-CMD ["celery", "-A", "app.database.celery_app", "worker", "--loglevel=info"]
+COPY start.sh /app/start.sh
+RUN chmod +x /app/start.sh
+
+CMD ["/app/start.sh"]
