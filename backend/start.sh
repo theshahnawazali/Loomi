@@ -2,7 +2,7 @@
 set -eu
 
 echo "Starting Celery worker..."
-celery -A app.database.celery_app worker --loglevel=info &
+celery -A app.database.celery_app worker --loglevel=info --pool=solo --concurrency=1 &
 CELERY_PID=$!
 
 echo "Starting FastAPI..."
