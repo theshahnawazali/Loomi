@@ -8,8 +8,8 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
 
 celery = Celery(
     "redis",
-    broker="redis://redis:6379/0",
-    backend="redis://redis:6379/0",
+    broker=REDIS_URL,
+    backend=REDIS_URL,
     include=[
         "app.tasks.profiling",
     ]
