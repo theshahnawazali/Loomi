@@ -6,19 +6,9 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
-  
-  db:
-    image: postgres:17
-    container_name: postgres
-    restart: always
     environment:
-      POSTGRES_USER : admin
-      POSTGRES_PASSWORD : password
-      POSTGRES_DB : TrainX
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+      REDIS_URL: redis://redis:6379/0
+  
 
   redis:
     image: redis:7
@@ -36,15 +26,10 @@ services:
     volumes:
       - ./backend:/app
     depends_on:
-      - db
       - redis
+    environment:
+      REDIS_URL: redis://redis:6379/0
 
-  adminer:
-    image: adminer
-    restart: always
-    ports:
-      - 8080:8080
 
 volumes:
-  postgres_data:
   redis_data:
