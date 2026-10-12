@@ -5,21 +5,19 @@ services:
     name: Loomi-API
     runtime: docker
     plan: free
-
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
-
     healthCheckPath: /health
-
     envVars:
       - key: REDIS_URL
         fromService:
           type: keyvalue
-          name: myapp-redis
+          name: Loomi-redis
           property: connectionString
 
   # Redis-compatible managed service
   - type: keyvalue
     name: Loomi-redis
     plan: free
+    ipAllowList: []
     maxmemoryPolicy: noeviction
