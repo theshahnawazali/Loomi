@@ -1,10 +1,16 @@
+import os
+from dotenv import load_dotenv
 from celery import Celery
+
+load_dotenv
+
+REDIS_URL = os.getenv("REDIS_URL")
 
 # Configure Celery with Redis as the message broker and result backend.
 celery = Celery(
     "redis",
-    broker="redis://redis:6379/0",
-    backend="redis://redis:6379/0",
+    broker=REDIS_URL,
+    backend=REDIS_URL,
     include=[
         "app.tasks.profiling",
     ]
