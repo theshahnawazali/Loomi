@@ -6,9 +6,6 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
-    environment:
-      REDIS_URL: redis://redis:6379/0
-  
 
   redis:
     image: redis:7
@@ -27,9 +24,6 @@ services:
       - ./backend:/app
     depends_on:
       - redis
-    environment:
-      REDIS_URL: redis://redis:6379/0
-
 
 volumes:
   redis_data:
