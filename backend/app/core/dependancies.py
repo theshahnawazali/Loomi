@@ -1,56 +1,40 @@
-from app.core.config import SECRET_KEY, ALGORITHM
-from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import jwt, JWTError
 
-security = HTTPBearer()
+from fastapi import HTTPException, Header
+from supabase_auth.errors import AuthApiError
+from app.database.connection import get_supabase
 
-def get_current_user(
-    credentials = Depends(security)
-):
-    token = credentials.credentials
+async def get_current_user(authorization: str = Header(...)):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authorization header",
+        )
+
+    token = authorization.split(" ", 1)[1].strip()
+
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Access token missing",
+        )
+
+    supabase = await get_supabase()
 
     try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
-        user_id = payload.get("sub")
-        token_type = payload.get("type")
-
-        if user_id is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Missing user ID"
-            )
-
-        if token_type != "access":
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid token type"
-            )
-
-        return {
-            "user_id": int(user_id)
-        }
-
-    except HTTPException:
-        raise
-
-    except JWTError as e:
-        print("JWT ERROR:", repr(e))
-
+        response = await supabase.auth.get_user(token)
+    except AuthApiError:
         raise HTTPException(
             status_code=401,
-            detail="Invalid token"
+            detail="Invalid or expired token",
         )
 
-    except (ValueError, TypeError) as e:
-        print("USER ID ERROR:", repr(e))
-
+    if not response.user:
         raise HTTPException(
             status_code=401,
-            detail="Invalid user ID"
+            detail="Invalid token",
         )
+
+    return {
+        "user": response.user,
+        "access_token": token,
+    }

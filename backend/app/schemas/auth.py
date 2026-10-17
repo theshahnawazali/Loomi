@@ -11,3 +11,6 @@ class Login(BaseModel):
 
 class RefreshToken(BaseModel):
     token : str
+
+class ResetPassword(BaseModel):
+    new_password : str

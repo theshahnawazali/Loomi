@@ -1,20 +1,16 @@
-import os
-from dotenv import load_dotenv
 from celery import Celery
 
-load_dotenv()
-
-REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
-
+# Configure Celery with Redis as the message broker and result backend.
 celery = Celery(
     "redis",
-    broker=REDIS_URL,
-    backend=REDIS_URL,
+    broker="redis://redis:6379/0",
+    backend="redis://redis:6379/0",
     include=[
         "app.tasks.profiling",
     ]
 )
 
+# Configure task serialization and timezone settings.
 celery.conf.update(
     task_serializer="json",
     accept_content=["json"],
@@ -23,4 +19,5 @@ celery.conf.update(
     enable_utc=False,
 )
 
+# Automatically discover tasks from the app.tasks package.
 celery.autodiscover_tasks(["app.tasks"])

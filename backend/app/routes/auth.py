@@ -1,22 +1,27 @@
 import re
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 from app.exceptions import *
 from app.models import *
-from app.schemas.auth import SignUp, Login, RefreshToken
-from app.core.security import hash_password, verify_password, create_access_token, verify_access_token, create_refresh_token
+from app.schemas.auth import SignUp, Login, RefreshToken, ResetPassword
 from app.database.dependancies import get_db
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from app.database.connection import get_supabase
+from supabase_auth.errors import AuthApiError
+from app.core.dependancies import get_current_user
+from app.core.limiter import limiter
 
 
 router = APIRouter(tags=["auth"])
 
 @router.post("/auth/signup")
+@limiter.limit("5/minute")
 async def signup(
+    request : Request,
     data : SignUp,
-    db : Session = Depends(get_db)
+    db : Session = Depends(get_db),
 ):
     if data.email == "" or data.password == "" or data.name == "":
         raise InputFieldCannotBeEmpty
@@ -27,38 +32,34 @@ async def signup(
     if len(data.password) < 8:
         raise PasswordLength
 
-    hashed_password = hash_password(password=data.password)
-
     try:
-        user = User(
-            name=data.name,
-            email=data.email,
-            password=hashed_password
+
+        supabase = await get_supabase()
+
+        response = await supabase.auth.sign_up(
+            {
+                "email": data.email,
+                "password": data.password,
+                "options": {
+                    "data": {
+                        "display_name": data.name
+                    }
+                }
+            }
         )
 
-        db.add(user)
-        db.flush()
-
-        user_id = user.id
-
-        token = create_access_token(user_id=user_id)
-        refresh_token = create_refresh_token(user_id=user_id, db=db)
-
-        db.commit()
-
-        return {
-            "success" : True,
-            "user_id" : user_id,
-            "access_token" : token,
-            "refresh_token" : refresh_token
-        }
-
-    except IntegrityError:
-        db.rollback()
-        raise EmailAlreadyExist
+        return response
+    
+    except AuthApiError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
 
 @router.post("/auth/login")
+@limiter.limit("5/minute")
 async def login(
+    request : Request,
     data : Login,
     db : Session = Depends(get_db)
 ):
@@ -71,43 +72,32 @@ async def login(
     if len(data.password) < 8:
         raise PasswordLength
 
-    user = db.scalar(
-        select(User).where(User.email == data.email)
-    )
 
-    if user:
-        if verify_password(data.password,user.password):
-            access_token = create_access_token(user_id=user.id)
-            refresh_token = create_refresh_token(user_id=user.id, db=db)
+    try:
+        supabase = await get_supabase()
 
-            try:
-                session = UserSessions(
-                    user_id = user.id,
-                    refresh_token_hash = refresh_token,
-                    expired_at = datetime.now(timezone.utc) + timedelta(days=90)
-                )
+        response = await supabase.auth.sign_in_with_password(
+            {
+                "email": data.email,
+                "password": data.password,
+            }
+        )
 
-                db.add(session)
-                db.commit()
-
-                return {
-                    "success" : True,
-                    "user_id" : user.id,
-                    "access_token" : access_token,
-                    "refresh_token" : refresh_token
-                }
-            except IntegrityError:
-                db.rollback()
-                raise Exception("Unable to add session detail in database.")
-       
-    else:
-        raise EmailDoesNotExist
-
+        return response
+    
+    except AuthApiError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
 
 @router.post("/auth/refresh")
-def refresh_token(
+@limiter.limit("5/minute")
+async def refresh_token(
+    request : Request,
     data : RefreshToken,
-    db : Session = Depends(get_db)
+    db : Session = Depends(get_db),
+    user = Depends(get_current_user)
 ):
     """
     Generete a new access token
@@ -116,19 +106,93 @@ def refresh_token(
 
     Return : JWT based access token
     """
-    if data.token == "":
-        return Exception("Refresh token can not be empty.")
+    try:
+        supabase = await get_supabase()
+
+        response = await supabase.auth.refresh_session(data.token)
+
+        return response
+    except AuthApiError as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+
+@router.get("/auth/logout")
+@limiter.limit("2/minute")
+async def user_logout(
+    request : Request,
+    user = Depends(get_current_user)
+):
+    try:
+        supabase = await get_supabase()
+
+        response =  await supabase.auth.sign_out()
+
+        return response
     
-    session = db.scalar(
-        select(UserSessions).where(UserSessions.refresh_token_hash == data.token)
-    )
+    except AuthApiError as e:
+            raise HTTPException(
+                status_code=500,
+                detail=str(e)
+            )
 
-    if session:
-        access_token = create_access_token(user_id=session.user_id)
 
-        return {
-            "success" : True,
-            "access_token" : access_token
-        }
-    else:
-        return Exception("Invalid refresh token.")
+@router.get("/auth/me")
+@limiter.limit("5/minute")
+async def me(
+    request : Request,
+    user  = Depends(get_current_user)
+):
+    return user
+
+# @router.post("/auth/update-password")
+# async def update_password(
+#     request : Request,
+#     data : ResetPassword,
+#     authorization = Depends(get_current_user)
+# ):
+#     try:
+#         supabase = await get_supabase()
+#         supabase_user = await supabase.get_user_supabase(authorization["token"])
+
+#         response = await supabase_user.auth.update_user(
+#             {"password": data.new_password}
+#         )
+
+#         return {"message": "Password updated successfully"}
+    
+#     except AuthApiError:
+#         raise HTTPException(
+#             status_code=401,
+#             detail="Password update failed or authentication expired",
+#         )
+
+
+@router.post("/auth/update-password")
+async def update_password(
+    data: ResetPassword,
+    current_user=Depends(get_current_user),
+):
+    try:
+        # Create a separate client for this request
+        user_supabase = await get_supabase()
+
+        # Set the authenticated user's access token
+        user_supabase.auth._session = None
+        user_supabase.options.headers["Authorization"] = (
+            f"Bearer {current_user['access_token']}"
+        )
+
+        response = await user_supabase.auth.update_user(
+            {"password": data.new_password}
+        )
+
+        return {"message": "Password updated successfully"}
+
+    except AuthApiError:
+        raise HTTPException(
+            status_code=401,
+            detail="Password update failed or authentication expired",
+        )
