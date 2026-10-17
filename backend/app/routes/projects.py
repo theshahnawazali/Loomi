@@ -1,3 +1,4 @@
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request
 from app.core.dependancies import get_current_user
 from sqlalchemy.orm import Session
@@ -8,6 +9,7 @@ from app.models import *
 from datetime import datetime, timezone
 from app.schemas.projects import ProjectDeatils
 from app.core.limiter import limiter
+from sqlalchemy.dialects.postgresql import UUID
 
 router = APIRouter(tags=["Project"])
 
@@ -16,12 +18,12 @@ router = APIRouter(tags=["Project"])
 def create_project(
     request : Request,
     data : ProjectDeatils,
-    current_user = Depends(get_current_user),
+    authorization = Depends(get_current_user),
     db : Session = Depends(get_db)
 ):
     project_name = data.projectName.strip()
 
-    if not project_name.strip():
+    if not project_name:
         raise HTTPException(
             status_code=400,
             detail="Project name required."
@@ -29,7 +31,7 @@ def create_project(
 
     try:
         project = Projects(
-            user_id = current_user["user_id"],
+            user_id = authorization['user'].id,
             project_name=project_name,
             description=data.description,
         )
@@ -53,11 +55,11 @@ def create_project(
 @limiter.limit("5/minute")
 def get_all_projects(
     request : Request,
-    current_user = Depends(get_current_user),
+    authorization = Depends(get_current_user),
     db : Session = Depends(get_db)
 ):
     projects = db.scalars(
-        select(Projects).where(Projects.user_id == current_user["user_id"])
+        select(Projects).where(Projects.user_id == authorization["user"].id)
     )
 
     if projects:
@@ -72,12 +74,12 @@ def get_all_projects(
 @limiter.limit("5/minute")
 def specific_project(
     request : Request,
-    project_id : int,
+    project_id : str,
     db : Session = Depends(get_db),
-    user = Depends(get_current_user)
+    authorization = Depends(get_current_user)
 ):
     project = db.scalar(
-        select(Projects).where(Projects.id == project_id and Projects.user_id == user["user_id"])
+        select(Projects).where(Projects.id == project_id and Projects.user_id == authorization["user"].id)
     )
 
     if project:
@@ -91,13 +93,13 @@ def specific_project(
 @limiter.limit("5/minute")
 def update_name(
     request : Request,
-    project_id : int,
+    project_id : str,
     name : str,
     db : Session = Depends(get_db),
-    user = Depends(get_current_user)
+    authorization = Depends(get_current_user)
 ):
     project = db.scalar(
-        select(Projects).where(Projects.id == project_id and Projects.user_id == user["user_id"])
+        select(Projects).where(Projects.id == project_id and Projects.user_id == authorization["user"].id)
     )
 
     if project:
@@ -118,15 +120,15 @@ def update_name(
 @limiter.limit("5/minute")
 def update_name(
     request : Request,
-    project_id : int,
+    project_id : str,
     description : str,
     db : Session = Depends(get_db),
-    user = Depends(get_current_user)
+    authorization = Depends(get_current_user)
 ):
     description = description.strip()
 
     project = db.scalar(
-        select(Projects).where(Projects.id == project_id and Projects.user_id == user["user_id"])
+        select(Projects).where(Projects.id == project_id and Projects.user_id == authorization["user"].id)
     )
 
     if project:
@@ -147,12 +149,12 @@ def update_name(
 @limiter.limit("5/minute")
 def delete_project(
     request : Request,
-    project_id : int,
-    user = Depends(get_current_user),
+    project_id : str,
+    authorization = Depends(get_current_user),
     db : Session = Depends(get_db)
 ):
     project = db.scalar(
-        select(Projects).where(Projects.id == project_id and Projects.user_id == user["user_id"])
+        select(Projects).where(Projects.id == project_id and Projects.user_id == authorization["user"].id)
     )
 
     if project:
