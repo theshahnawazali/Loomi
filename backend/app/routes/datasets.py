@@ -2,7 +2,8 @@ import io
 import uuid
 import pandas as pd
 from io import StringIO
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Request
+from pydantic import ValidationError
+from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.core.dependancies import get_current_user
@@ -12,8 +13,10 @@ from app.database.connection import get_supabase
 from app.tasks.profiling import profileDF
 from app.schemas.datasets import DatasetId, TargetColumn
 from sqlalchemy import select
+from typing import Annotated
 from app.database.connection import get_supabase
 from app.core.limiter import limiter
+from app.schemas import *
 
 
 router = APIRouter(tags=["Datesets"])
@@ -22,71 +25,103 @@ router = APIRouter(tags=["Datesets"])
 @limiter.limit("5/minute")
 async def upload_datasets(
     request : Request,
-    filename : str,
-    project_id : int,
+    data: Annotated[str, Form()],
     file : UploadFile = File(...),
     db : Session = Depends(get_db),
-    user = Depends(get_current_user)
+    authorization = Depends(get_current_user)
 ):
-    if not file.filename.endswith(".csv"):
+    # 1. Parse and validate JSON form field
+    try:
+        data = UploadDatasets.model_validate_json(data)
+    except ValidationError as exc:
         raise HTTPException(
-            status_code=400,
-            detail="Only CSV files are allowed."
+            status_code=422,
+            detail=exc.errors(),
         )
 
-    content = await file.read()
+    # 2. Validate file extension
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only CSV files are allowed.",
+        )
 
+    # 3. Read file and validate size
+    content = await file.read()
     size_bytes = len(content)
     size_mb = size_bytes / (1024 * 1024)
 
     if size_mb >= 15:
         raise HTTPException(
             status_code=413,
-            detail="File size exceeds the allowed limit."
+            detail="File size exceeds the allowed limit.",
         )
-    
-    unique_name = f"{uuid.uuid4()}.{file.filename.split('.')[-1]}"
 
-    csv_string = content.decode("utf-8")
-    df = pd.read_csv(StringIO(csv_string))
+    if not content:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded CSV file is empty.",
+        )
 
+    # 4. Parse CSV
+    try:
+        csv_string = content.decode("utf-8-sig")
+        df = pd.read_csv(StringIO(csv_string))
+    except (UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid CSV file or unsupported encoding.",
+        )
+
+    # 5. Generate unique storage filename
+    unique_name = f"{uuid.uuid4()}.csv"
 
     try:
+        # 6. Upload CSV to Supabase Storage
         supabase = await get_supabase()
 
-        responce = await supabase.storage.from_("datasets").upload(
+        response = await supabase.storage.from_("datasets").upload(
             path=unique_name,
             file=content,
             file_options={
-                "content-type": "text/csv"
-                }
-            )
-        
+                "content-type": "text/csv",
+            },
+        )
+
+        # 7. Save dataset metadata in database
         dataset = Datasets(
-            project_id = project_id,
-            name = filename,
-            file_path = unique_name,
-            file_size = size_mb,
-            row_count = 0,
-            column_count = 0
+            project_id=data.id,
+            name=data.filename,
+            file_path=unique_name,
+            file_size=size_mb,
+            row_count=0,
+            column_count=0,
         )
 
         db.add(dataset)
         db.commit()
         db.refresh(dataset)
 
+        # 8. Queue background profiling task
         task = profileDF.delay(
             dataset_id=dataset.id,
             df=df.to_json(orient="split"),
         )
 
         return {
-            "success" : True,
-            "project_id" : dataset.id,
-            "responce" : responce,
+            "success": True,
+            "project_id": data.id,
+            "dataset_id": dataset.id,
+            "filename": dataset.name,
+            "file_path": unique_name,
+            "file_size_mb": size_mb,
+            "row_count": len(df),
+            "column_count": len(df.columns),
+            "response": response,
             "task_id": task.id,
-            "status": "queued"
+            "status": "queued",
         }
+
     except IntegrityError as e:
         db.rollback()
         error_msg = str(e.orig)
@@ -94,26 +129,41 @@ async def upload_datasets(
         if "uq_project_dataset_name" in error_msg:
             raise HTTPException(
                 status_code=409,
-                detail="Dataset name already exists in this project."
+                detail="Dataset name already exists in this project.",
             )
 
         elif "file_path" in error_msg:
             raise HTTPException(
                 status_code=409,
-                detail="File path already exists."
+                detail="File path already exists.",
             )
 
         raise HTTPException(
             status_code=400,
-            detail="Database integrity error."
+            detail="Database integrity error.",
         )
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to upload dataset.",
+        )
+
+    finally:
+        await file.close()
+
 
 
 @router.get("/datasets/{dataset_id}")
 @limiter.limit("5/minute")
 async def get_dataset_info(
     request : Request,
-    dataset_id : int,
+    dataset_id : str,
     db : Session = Depends(get_db),
     user = Depends(get_current_user),
 ):
@@ -139,7 +189,7 @@ async def get_dataset_info(
 @limiter.limit("5/minute")
 async def dataset_preview(
     request : Request,
-    project_id : int,
+    project_id : str,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
 ):
@@ -167,9 +217,9 @@ async def dataset_preview(
 
 @router.get("/project/{project_id}/datasets")
 @limiter.limit("5/minute")
-async def dataset_preview(
+async def full_dataset_preview(
     request : Request,
-    project_id : int,
+    project_id : str,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
 ):
@@ -199,7 +249,7 @@ async def dataset_preview(
 @limiter.limit("5/minute")
 async def get_columns(
     request : Request,
-    dataset_id : int,
+    dataset_id : str,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
 ):
@@ -214,7 +264,7 @@ async def get_columns(
 @limiter.limit("5/minute")
 async def delete_datasets(
     request : Request,
-    dataset_id : int,
+    dataset_id : str,
     db : Session = Depends(get_db),
     user = Depends(get_current_user)
 ):
@@ -229,9 +279,11 @@ async def delete_datasets(
 
         profiles = db.scalars(
             select(DatasetConfigSchema).where(DatasetConfigSchema.dataset_id == dataset.id)
-        )
+        ).all()
 
-        db.delete(profiles)
+        for profile in profiles:
+            db.delete(profile)
+
         db.delete(dataset)
 
         db.commit()
