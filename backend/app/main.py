@@ -47,12 +47,11 @@ app.add_exception_handler(
 )
 
 @app.get("/health")
-@limiter.limit("5/minutes")
 async def health(
     request : Request
 ):
     return {
-        "status" : True
+        "status" : "OK"
     }
 
 @app.get("/")
