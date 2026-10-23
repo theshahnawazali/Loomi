@@ -19,3 +19,8 @@ export const validatePassword = (v, { strict = false } = {}) => {
   if (strict && v.length < 8) return 'Use at least 8 characters.'
   return ''
 }
+
+export const validateProjectName = (v) => {
+  if (!v.trim()) return 'Enter a project name.'
+  return ''
+}

@@ -1,22 +1,30 @@
 import { useId, useState } from 'react'
 
-export default function Field({ label, error, hint, type = 'text', ...inputProps }) {
+export default function Field({ label, error, hint, type = 'text', multiline = false, ...inputProps }) {
   const id = useId()
   const [shown, setShown] = useState(false)
   const isPassword = type === 'password'
+
+  const shared = {
+    id,
+    'aria-invalid': Boolean(error),
+    'aria-describedby': error ? `${id}-err` : hint ? `${id}-hint` : undefined,
+    ...inputProps,
+  }
 
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="input-wrap">
-        <input
-          id={id}
-          className={`input${error ? ' invalid' : ''}${isPassword ? ' has-toggle' : ''}`}
-          type={isPassword && shown ? 'text' : type}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
-          {...inputProps}
-        />
+        {multiline ? (
+          <textarea className={`input textarea${error ? ' invalid' : ''}`} rows={4} {...shared} />
+        ) : (
+          <input
+            className={`input${error ? ' invalid' : ''}${isPassword ? ' has-toggle' : ''}`}
+            type={isPassword && shown ? 'text' : type}
+            {...shared}
+          />
+        )}
         {isPassword && (
           <button
             type="button"
