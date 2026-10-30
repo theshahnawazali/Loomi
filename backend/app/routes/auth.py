@@ -147,28 +147,6 @@ async def me(
 ):
     return user
 
-# @router.post("/auth/update-password")
-# async def update_password(
-#     request : Request,
-#     data : ResetPassword,
-#     authorization = Depends(get_current_user)
-# ):
-#     try:
-#         supabase = await get_supabase()
-#         supabase_user = await supabase.get_user_supabase(authorization["token"])
-
-#         response = await supabase_user.auth.update_user(
-#             {"password": data.new_password}
-#         )
-
-#         return {"message": "Password updated successfully"}
-    
-#     except AuthApiError:
-#         raise HTTPException(
-#             status_code=401,
-#             detail="Password update failed or authentication expired",
-#         )
-
 
 @router.post("/auth/update-password")
 async def update_password(
