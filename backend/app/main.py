@@ -11,6 +11,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from app.core.limiter import limiter
+from fastapi.middleware.cors import CORSMiddleware
 
 # Check all bucket are exit
 @asynccontextmanager
@@ -23,6 +24,21 @@ async def lifespan(app: FastAPI):
 
 # Initialize the FastAPI application with the lifespan handler.
 app = FastAPI(lifespan=lifespan)
+
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://loomi-ml.vercel.app/",
+    "https://your-frontend-domain.com",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Create all database tables defined in the SQLAlchemy models if they don't exist.
 Base.metadata.create_all(engine)
