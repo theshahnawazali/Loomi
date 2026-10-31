@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getProject, parseProject } from '../api/projects'
+import DatasetCard from '../components/DatasetCard'
 import { DeleteProjectDialog, EditProjectDialog } from '../components/ProjectDialogs'
 import { useAuth } from '../context/AuthContext'
 import { formatDateTime } from '../lib/format'
@@ -102,10 +103,7 @@ export default function ProjectDetail() {
             </div>
           </dl>
 
-          <section className="empty">
-            <h2>Nothing in this project yet</h2>
-            <p>Datasets and trained models for this project will appear here.</p>
-          </section>
+          <DatasetCard projectId={project.id} datasetId={project.datasetId} />
 
           <EditProjectDialog
             open={editing}

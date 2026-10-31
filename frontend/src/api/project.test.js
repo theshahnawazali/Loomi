@@ -55,7 +55,13 @@ describe('parseProject', () => {
       description: 'notes 1',
       createdAt: '2026-10-11T10:00:00+00:00',
       updatedAt: null,
+      datasetId: null,
     })
+  })
+
+  it('picks up the dataset id if the backend ever sends it', () => {
+    expect(parseProject({ id: 'x', dataset_id: 'd1' }).datasetId).toBe('d1')
+    expect(parseProject({ id: 'x', dataset: { id: 'd2' } }).datasetId).toBe('d2')
   })
 
   it('turns a null description into an empty string', () => {

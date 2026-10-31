@@ -15,7 +15,7 @@ from app.service.project import ProjectService
 router = APIRouter(tags=["Project"])
 
 @router.post("/projects")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 def create_project(
     request : Request,
     data : ProjectDeatils,
@@ -43,7 +43,7 @@ def create_project(
     return responce
 
 @router.get("/projects")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 def get_all_projects(
     request : Request,
     authorization = Depends(get_current_user),
@@ -58,7 +58,7 @@ def get_all_projects(
     return responce
 
 @router.get("/projects/{project_id}")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 def specific_project(
     request : Request,
     project_id : str,
@@ -70,7 +70,7 @@ def specific_project(
     return responce
 
 @router.patch("/projects/{id}/name")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 def update_name(
     request : Request,
     project_id : str,
@@ -87,7 +87,7 @@ def update_name(
     return responce
 
 @router.patch("/projects/{id}/description")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 def update_description(
     request : Request,
     project_id : str,
@@ -106,7 +106,7 @@ def update_description(
     return responce
 
 @router.delete("/projects/{project_id}")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 def delete_project(
     request : Request,
     project_id : str,

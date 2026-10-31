@@ -17,7 +17,7 @@ from app.core.limiter import limiter
 router = APIRouter(tags=["auth"])
 
 @router.post("/auth/signup")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def signup(
     request : Request,
     data : SignUp,
@@ -57,7 +57,7 @@ async def signup(
         )
 
 @router.post("/auth/login")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def login(
     request : Request,
     data : Login,
@@ -92,7 +92,7 @@ async def login(
         )
 
 @router.post("/auth/refresh")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def refresh_token(
     request : Request,
     data : RefreshToken,
@@ -120,7 +120,7 @@ async def refresh_token(
 
 
 @router.get("/auth/logout")
-@limiter.limit("2/minute")
+#@limiter.limit("2/minute")
 async def user_logout(
     request : Request,
     user = Depends(get_current_user)
@@ -140,7 +140,7 @@ async def user_logout(
 
 
 @router.get("/auth/me")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def me(
     request : Request,
     user  = Depends(get_current_user)

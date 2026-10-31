@@ -22,7 +22,7 @@ from app.schemas import *
 router = APIRouter(tags=["Datesets"])
 
 @router.post("/projects/{project_id}/datasets")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def upload_datasets(
     request : Request,
     data: Annotated[str, Form()],
@@ -160,7 +160,7 @@ async def upload_datasets(
 
 
 @router.get("/datasets/{dataset_id}")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def get_dataset_info(
     request : Request,
     dataset_id : str,
@@ -186,7 +186,7 @@ async def get_dataset_info(
         )
 
 @router.get("/datasets/{project_id}/preview")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def dataset_preview(
     request : Request,
     project_id : str,
@@ -216,7 +216,7 @@ async def dataset_preview(
         )
 
 @router.get("/project/{project_id}/datasets")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def full_dataset_preview(
     request : Request,
     project_id : str,
@@ -246,7 +246,7 @@ async def full_dataset_preview(
         )
 
 @router.get("/datasets/{dataset_id}/columns")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def get_columns(
     request : Request,
     dataset_id : str,
@@ -261,7 +261,7 @@ async def get_columns(
         return [column for column in dataset]
 
 @router.delete("/datasets/{dataset_id}")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def delete_datasets(
     request : Request,
     dataset_id : str,
@@ -294,7 +294,7 @@ async def delete_datasets(
         }
 
 @router.post("/datasets/{dataset_id}/target")
-@limiter.limit("5/minute")
+#@limiter.limit("5/minute")
 async def target_column(
     request : Request,
     data : TargetColumn,

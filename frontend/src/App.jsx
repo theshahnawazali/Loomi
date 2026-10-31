@@ -4,6 +4,7 @@ import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards'
 import Dashboard from './pages/Dashboard'
 import Home from './pages/Home'
 import Login from './pages/Login'
+import ProjectDataset from './pages/ProjectDataset'
 import ProjectDetail from './pages/ProjectDetail'
 import Signup from './pages/Signup'
 
@@ -38,6 +39,7 @@ export default function App() {
       >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/projects/:projectId" element={<ProjectDetail />} />
+        <Route path="/projects/:projectId/dataset" element={<ProjectDataset />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -55,7 +55,7 @@ async def health(
     }
 
 @app.get("/")
-@limiter.limit("5/minutes")
+#@limiter.limit("5/minutes")
 def root(
     request : Request
 ):

@@ -67,11 +67,13 @@ export function mockApi(handler) {
   const calls = []
   const fetchMock = vi.fn(async (input, init = {}) => {
     const url = new URL(String(input), 'http://localhost')
+    const isForm = init.body instanceof FormData
     const req = {
       method: (init.method || 'GET').toUpperCase(),
       path: url.pathname.replace(/^\/api/, ''),
       query: url.searchParams,
-      body: init.body ? JSON.parse(init.body) : undefined,
+      body: init.body && !isForm ? JSON.parse(init.body) : undefined,
+      form: isForm ? init.body : undefined, // file uploads
       headers: init.headers ?? {},
     }
     calls.push(req)

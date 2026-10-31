@@ -18,6 +18,28 @@ describe('request', () => {
     expect(calls[0].body).toEqual({ x: 1 })
   })
 
+  it('sends a FormData body untouched, without a JSON Content-Type', async () => {
+    const { calls } = mockApi(() => ({ json: {} }))
+    const form = new FormData()
+    form.append('data', 'x.csv')
+    await request('/upload', { method: 'POST', body: form, token: 't' })
+    expect(calls[0].form.get('data')).toBe('x.csv')
+    expect(calls[0].headers['Content-Type']).toBeUndefined()
+    expect(calls[0].headers.Authorization).toBe('Bearer t')
+  })
+
+  it('explains a rate-limit response (429), whatever its body looks like', async () => {
+    mockApi(() => ({ status: 429, json: { error: 'Rate limit exceeded: 5 per 1 minute' } }))
+    const err = await request('/a').catch((e) => e)
+    expect(err.status).toBe(429)
+    expect(err.message).toMatch(/Too many requests/)
+  })
+
+  it('reads a plain {error: "..."} body', async () => {
+    mockApi(() => ({ status: 400, json: { error: 'Bad thing' } }))
+    await expect(request('/a')).rejects.toMatchObject({ message: 'Bad thing' })
+  })
+
   it('returns parsed JSON on success', async () => {
     mockApi(() => ({ json: { hello: 'world' } }))
     await expect(request('/a')).resolves.toEqual({ hello: 'world' })

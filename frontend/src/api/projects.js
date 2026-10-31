@@ -37,4 +37,6 @@ export const parseProject = (p = {}) => ({
   description: p.description ?? '',
   createdAt: p.created_at ?? null,
   updatedAt: p.updated_at ?? null,
+  // Not returned yet. If the backend adds it to GET /projects/{id}, the page uses it automatically.
+  datasetId: p.dataset_id ?? p.dataset?.id ?? null,
 })

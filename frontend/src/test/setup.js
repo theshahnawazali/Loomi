@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { clearDatasetCache } from '../api/datasets'
 
 // jsdom does not implement the <dialog> methods the app uses.
 HTMLDialogElement.prototype.showModal = function showModal() {
@@ -14,6 +15,7 @@ HTMLDialogElement.prototype.close = function close() {
 
 afterEach(() => {
   cleanup()
+  clearDatasetCache()
   vi.unstubAllGlobals()
   localStorage.clear()
 })
