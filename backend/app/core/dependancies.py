@@ -1,5 +1,5 @@
-
-from fastapi import HTTPException, Header
+import httpx
+from fastapi import HTTPException, Header, status
 from supabase_auth.errors import AuthApiError
 from app.database.connection import get_supabase
 
@@ -22,19 +22,34 @@ async def get_current_user(authorization: str = Header(...)):
 
     try:
         response = await supabase.auth.get_user(token)
+
+        if not response.user:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token",
+            )
+    
+        return {
+            "user": response.user,
+            "access_token": token,
+        }
+    
     except AuthApiError:
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired token",
         )
-
-    if not response.user:
+    except (httpx.RemoteProtocolError, httpx.ReadTimeout,
+            httpx.ConnectError) as e:
+        print(f"Supabase connection error: {repr(e)}")
         raise HTTPException(
-            status_code=401,
-            detail="Invalid token",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase Auth temporarily unavailable. Please retry."
         )
 
-    return {
-        "user": response.user,
-        "access_token": token,
-    }
+    except Exception as e:
+        print(f"Authentication error: {repr(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token"
+        )

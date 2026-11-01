@@ -1,3 +1,4 @@
+import redis.asyncio as redis
 from fastapi import FastAPI, Request
 from app.models import *
 from app.database.connection import engine
@@ -12,25 +13,37 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from app.core.limiter import limiter
 from fastapi.middleware.cors import CORSMiddleware
+from app.database.connection import redis_client, get_supabase
+from app.core.config import origins
 
-# Check all bucket are exit
+
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Check for required Supabase Storage buckets and create them if missing.
+    # 1. Check Supabase Storage buckets
     await ensure_buckets()
 
+    # 2. Test Supabase database connection
+    db = await get_supabase()
+    await db.rpc("health_check").execute()
+    print("Supabase database connected")
+
+    # 3. Test Redis connection
+    app.state.redis = redis_client
+    pong = await app.state.redis.ping()
+    print(f"Redis connection: {pong}")
+
     yield
+    # 4. Close Redis connection
+    await app.state.redis.aclose()
 
 
 # Initialize the FastAPI application with the lifespan handler.
 app = FastAPI(lifespan=lifespan)
 
-origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "https://loomi-ml.vercel.app/",
-    "https://your-frontend-domain.com",
-]
+
 
 app.add_middleware(
     CORSMiddleware,

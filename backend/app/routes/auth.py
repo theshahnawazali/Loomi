@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from app.exceptions import *
 from app.models import *
-from app.schemas.auth import SignUp, Login, RefreshToken, ResetPassword
+from app.schemas.auth import SignUp, Login, RefreshToken, ResetPassword, User
 from app.database.dependancies import get_db
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -12,6 +12,8 @@ from app.database.connection import get_supabase
 from supabase_auth.errors import AuthApiError
 from app.core.dependancies import get_current_user
 from app.core.limiter import limiter
+import httpx
+from fastapi import HTTPException, status
 
 
 router = APIRouter(tags=["auth"])
@@ -147,27 +149,29 @@ async def me(
 ):
     return user
 
-# @router.post("/auth/update-password")
-# async def update_password(
-#     request : Request,
-#     data : ResetPassword,
-#     authorization = Depends(get_current_user)
-# ):
-#     try:
-#         supabase = await get_supabase()
-#         supabase_user = await supabase.get_user_supabase(authorization["token"])
+@router.post("/auth/update-password")
+async def update_password(
+    request : Request,
+    data : ResetPassword,
+    authorization = Depends(get_current_user)
+):
+    try:
+        supabase = await get_supabase()
 
-#         response = await supabase_user.auth.update_user(
-#             {"password": data.new_password}
-#         )
+        response = await supabase.auth.admin.update_user_by_id(
+            authorization["user"].id,
+            {
+                "password" : data.new_password
+            }
+        )
 
-#         return {"message": "Password updated successfully"}
+        return {"message": "Password updated successfully"}
     
-#     except AuthApiError:
-#         raise HTTPException(
-#             status_code=401,
-#             detail="Password update failed or authentication expired",
-#         )
+    except AuthApiError:
+        raise HTTPException(
+            status_code=401,
+            detail="Password update failed or authentication expired",
+        )
 
 
 @router.post("/auth/update-password")
@@ -195,4 +199,42 @@ async def update_password(
         raise HTTPException(
             status_code=401,
             detail="Password update failed or authentication expired",
+        )
+
+@router.patch("/auth/me")
+@limiter.limit("5/minute")
+async def update_user(
+    request : Request,
+    data : User,
+    user  = Depends(get_current_user)
+):
+    try:
+        user_supabase = await get_supabase()
+
+        response = await user_supabase.auth.admin.update_user_by_id(
+            user["user"].id,
+            {
+                "email": data.email,
+                "user_metadata": {
+                    "display_name": data.name
+                }
+            }
+        )
+
+        return {
+            "message" : "Details set Successfull",
+            "response" : response
+        }
+
+    except httpx.ReadTimeout:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase Auth response timeout. Please try again."
+        )
+    
+    except Exception as e:
+        print(f"Auth error: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not authenticate user"
         )

@@ -3,10 +3,12 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from supabase import acreate_client
+import redis.asyncio as redis
 
 load_dotenv()
 
 DATABASE_URL = os.getenv("SUPABASE_URL")
+REDIS_HOST = os.getenv("REDIS_URL")
 
 # Create the database engine.
 engine = create_engine(
@@ -35,3 +37,16 @@ async def get_supabase():
         os.getenv("SUPABASE_KEY")
     )
     return supabase
+
+
+redis_client = redis.from_url(
+    REDIS_HOST,
+    decode_responses=True
+)
+
+async def check_redis():
+    await redis_client.set("message", "Redis Connection test successfull.")
+    message = await redis_client.get("message")
+    print(message)
+
+    await redis_client.close()
