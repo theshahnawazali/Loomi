@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from app.schemas.projects import ProjectDeatils
 from app.core.limiter import limiter
 from sqlalchemy.dialects.postgresql import UUID
-from app.service.project import ProjectService
+from app.service.projects import ProjectService
 
 router = APIRouter(tags=["Project"])
 
@@ -42,13 +42,21 @@ def create_project(
 
     return responce
 
+from app.service.redis_service import RedisService
+from app.database.connection import redis_client
+
 @router.get("/projects")
 @limiter.limit("5/minute")
-def get_all_projects(
+async def get_all_projects(
     request : Request,
     authorization = Depends(get_current_user),
     db : Session = Depends(get_db)
 ):
+    projects = RedisService().get_project(authorization["user"].id)
+    if(await RedisService().key_exit(authorization["user"].id)):
+        return await RedisService().get_project(authorization["user"].id)
+
+    
     responce = ProjectService(
         db=db
     ).return_all_project(
