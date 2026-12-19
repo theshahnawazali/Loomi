@@ -1,7 +1,10 @@
-from app.database.connection import SessionLocal
+from app.database.connection import database
+
 
 def get_db():
-    db = SessionLocal()
+    """Provide a database session and close it after use."""
+
+    db = database.get_session()
 
     try:
         yield db

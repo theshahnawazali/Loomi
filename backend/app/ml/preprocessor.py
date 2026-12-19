@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from app.database.connection import get_supabase, SessionLocal
+from app.database.connection import get_supabase, get_db
 from app.models import *
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
@@ -16,14 +16,14 @@ class PreprocessingService:
         dataset_id : int
     ):
         try:
-            db = SessionLocal()
+            db = get_db()
 
             data = db.scalars(
                 select(DatasetConfigSchema).where(DatasetConfigSchema.dataset_id == dataset_id)
-            ).fetchall()
+            ).all()
 
             if not data:
-                return
+                return None
 
             transformers = []
 
@@ -32,8 +32,8 @@ class PreprocessingService:
 
                 config = item.config_json or {}
 
-                imputation = config.get("imputation",{})
-                encoding = config.get("encoding",{})
+                imputation = config.get("imputation") or {}
+                encoding = config.get("encoding") or {}
 
                 impute_stretegy = (
                     imputation.get("strategy")
@@ -45,12 +45,20 @@ class PreprocessingService:
                     or item.user_encode_strategy
                 )
 
-                is_numeric = item.dtypes in ("int64", "float64")
-                is_categorical = item.is_categorical or item.dtypes == "str"
+                is_numeric = item.dtypes in (
+                    "int64", "float64", "int32", "float32"
+                )
+
+                is_categorical = (
+                    item.is_categorical
+                    or item.dtypes in (
+                        "str", "object", "string", "category"
+                    )
+                )
 
                 steps = []
 
-                # Imputation
+                # Numeric and categorical imputation
                 if item.missing_count > 0 and impute_stretegy != None:
                     if impute_stretegy in ("mean", "median", "most_frequent"):
                         steps.append((

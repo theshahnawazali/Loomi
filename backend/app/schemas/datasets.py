@@ -5,5 +5,9 @@ class DatasetId(BaseModel):
     filename : str
 
 class TargetColumn(BaseModel):
-    dataset_id : int
+    dataset_id : str
     target : str
+
+class UploadDatasets(BaseModel):
+    filename : str
+    id : str

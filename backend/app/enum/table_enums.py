@@ -1,6 +1,7 @@
 from enum import Enum
 
 class ImputeStrategy(str, Enum):
+    """Define the available strategies for handling missing values."""
     NONE = "none"
     MEAN = "mean"
     MEDIAN = "median"
@@ -9,6 +10,7 @@ class ImputeStrategy(str, Enum):
 
 
 class EncodeStrategy(str, Enum):
+    """Define the available strategies for encoding values values."""
     NONE = "none"
     ONEHOT = "onehot"
     ORDINAL = "ordinal"

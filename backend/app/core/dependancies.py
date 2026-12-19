@@ -1,56 +1,55 @@
-from app.core.config import SECRET_KEY, ALGORITHM
-from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import jwt, JWTError
+import httpx
+from fastapi import HTTPException, Header, status
+from supabase_auth.errors import AuthApiError
+from app.database.connection import get_supabase
 
-security = HTTPBearer()
+async def get_current_user(authorization: str = Header(...)):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authorization header",
+        )
 
-def get_current_user(
-    credentials = Depends(security)
-):
-    token = credentials.credentials
+    token = authorization.split(" ", 1)[1].strip()
+
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Access token missing",
+        )
+
+    supabase = await get_supabase()
 
     try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
+        response = await supabase.auth.get_user(token)
 
-        user_id = payload.get("sub")
-        token_type = payload.get("type")
-
-        if user_id is None:
+        if not response.user:
             raise HTTPException(
                 status_code=401,
-                detail="Missing user ID"
+                detail="Invalid token",
             )
-
-        if token_type != "access":
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid token type"
-            )
-
+    
         return {
-            "user_id": int(user_id)
+            "user": response.user,
+            "access_token": token,
         }
-
-    except HTTPException:
-        raise
-
-    except JWTError as e:
-        print("JWT ERROR:", repr(e))
-
+    
+    except AuthApiError:
         raise HTTPException(
             status_code=401,
-            detail="Invalid token"
+            detail="Invalid or expired token",
+        )
+    except (httpx.RemoteProtocolError, httpx.ReadTimeout,
+            httpx.ConnectError) as e:
+        print(f"Supabase connection error: {repr(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase Auth temporarily unavailable. Please retry."
         )
 
-    except (ValueError, TypeError) as e:
-        print("USER ID ERROR:", repr(e))
-
+    except Exception as e:
+        print(f"Authentication error: {repr(e)}")
         raise HTTPException(
-            status_code=401,
-            detail="Invalid user ID"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token"
         )
