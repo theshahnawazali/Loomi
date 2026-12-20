@@ -12,8 +12,9 @@ class ColumnHandlers:
         If imputation is not set, it returns None.
         """
         strategy = self.column["user_impute_strategy"]
+        strategy = getattr(strategy, "value", strategy)
 
-        if strategy is ImputeStrategy.NONE:
+        if strategy in (None, "none"):
             return None 
 
         factory = IMPUTATION_STRATEGIES.get(strategy)
@@ -21,7 +22,7 @@ class ColumnHandlers:
         if factory is None:
             raise Exception(f"Unknown imputation: {strategy}")
             # raise InvalidConfigError(f"Unknown imputation: {strategy}")
-        return ("imputer", factory(self.column.fill_value))
+        return ("imputer", factory())
 
 
     def build_encoder(self):
@@ -29,15 +30,18 @@ class ColumnHandlers:
 
         """
         strategy = self.column["user_encode_strategy"]
+        # Accept both an enum member (ImputeStrategy.NONE) and a plain string ("none")
+        strategy = getattr(strategy, "value", strategy)
 
-        if strategy is EncodeStrategy.NONE:
+        # "none" means: no imputation step for this column
+        if strategy in (None, "none"):
             return None
 
         factory = ENCODING_STRATEGIES.get(strategy)
         if factory is None:
             raise Exception(f"Unknown encoding: {strategy}")
 
-        return ("encoder", factory(self.column.fill_value))
+        return ("encoder", factory())
 
     def build_scaler(self):
         """

@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
         # 2. Test Supabase database connection
         logger.info("Checking Supabase database connection...")
         db = await get_supabase()
-        # result = await db.rpc("health_check").execute()
+        result = await db.rpc("health_check").execute()
         logger.info("Supabase database connected.")
 
         # 3. Initialize Redis

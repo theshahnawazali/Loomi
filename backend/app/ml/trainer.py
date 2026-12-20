@@ -41,123 +41,6 @@ class Trainer:
         self.matrix = None
         self.score = None
 
-
-    # def train(self, df: pd.DataFrame) -> dict:
-    #     """Public method, order yehi rakhna:
-    #     1. _validate_data(df)
-        
-    #     2. _split_xy(df)
-    #     3. _split_train_test(X, y)
-    #     4. preprocessor fit_transform(X_train), transform(X_test)
-    #     5. model = get_model(...); model.fit(...)
-    #     6. self.metrics = self._evaluate(...)
-    #     Return: {"task", "metrics", "n_train", "n_test"}"""
-    #     # 1. Validate Data
-        
-    #     if self._validate_data(df=df):
-    #         # 2. Split the datasets
-    #         X_train, y_train, X_test, y_test = self._split_train_test(df=df)
-
-    #         # 3. Preprocessor fit transform and transforn
-    #         self.preprocessor = Preprocessor(
-    #             config=self.preprocessor_config
-    #         )
-
-    #         if self.scaling:
-    #             X_train_t = self.preprocessor.fit_transform(X=X_train)
-    #             X_test_t = self.preprocessor.transform(X=X_test)
-
-    #         else:
-    #             X_train_t , X_test_t = X_train, X_test
-
-
-    #         logger.info("X_train shape:", X_train.shape)
-    #         logger.info("X_train_t shape:", X_train_t.shape)
-    #         logger.info("y_train shape:", y_train.shape)
-
-    #         logger.info("X_train columns:", X_train.columns.tolist())
-
-    #         if hasattr(X_train_t, "columns"):
-    #             logger.info("Transformed columns:", X_train_t.columns.tolist())
-
-    #         # 4. Get the model and fit
-    #         find_model = get_model(
-    #             model=self.algorithm,
-    #             task_type=self.task,
-    #             params=self.hyperparams
-    #         )
-
-    #         self.model = self.preprocessor.fit(X=X_train_t,y=y_train,algorithm=find_model,task=self.task)
-
-    #         # ----------------- Evaluation ----------------
-    #         evaluator = Evaluator(task=self.task)
-
-    #         self.matrix = evaluator.evaluate(
-    #             model=self.model,
-    #             X_train=X_train_t,
-    #             y_train=y_train,
-    #             X_test=X_test_t,
-    #             y_test=y_test
-    #         )
-
-    #         y_train_pred = self.model.predict(X_train)    # y_pred (train)
-    #         y_test_pred  = self.model.predict(X_test)     # y_pred (test)
-    #         self.score = evaluator.score(
-    #             y_pred=y_test_pred,
-    #             y_true=y_test
-    #         )
-
-    #         return self.model
-
-
-    #     else:
-    #         raise Exception("Column name does not exists.")
-    #     pass
-
-    # def save(self , Path :str = "trained_model.pkl"):
-    #     """Dump the Preprocessor pipeline + model + features + target + task into the joblib dict."""
-    #     joblib.dump(self.model, Path)
-
-    # def predict(self, records : list[dict]):
-    #     """New rows (dict list) -> Dataframe -> Preprocessor.transform -> model.predict"""
-    #     pass
-
-    # # Private Helpers
-
-    # def _validate_data(self, df):
-    #     if df is None:
-    #         raise ValueError(
-    #             "Training data is None. "
-    #             "Check the data loading and preprocessing pipeline."
-    #         )
-
-    #     if df.empty:
-    #         raise ValueError("Training dataset is empty.")
-
-    #     if self.target not in df.columns:
-    #         raise ValueError(
-    #             f"Target column '{self.target}' not found. "
-    #             f"Available columns: {list(df.columns)}"
-    #         )
-
-    #     return True
-
-    
-    # def _split_train_test(self, df : pd.DataFrame) -> tuple:
-    #     """Split the dataset into X_train, y_train and X_test, y_test"""
-    #     X = df.drop(columns=[self.target])
-    #     y = df[self.target]
-
-    #     X_train, y_train, X_test, y_test = train_test_split(
-    #         X,
-    #         y,
-    #         test_size=self.test_size,
-    #         random_state=self.random_state,
-    #     )
-
-    #     return X_train, y_train, X_test, y_test
-    
-
     def train(self, df: pd.DataFrame) -> dict:
         self._validate_data(df)
         if self.task is None:
@@ -189,7 +72,8 @@ class Trainer:
 
 
     def _split_train_test(self, df):
-        X = df.drop(columns=[self.target])
+        features = [c["name"] for c in self.preprocessor_config["columns"]]
+        X = df[features]
         y = df[self.target]
         # sklearn returns X_train, X_test, y_train, y_test (in this order)
         return train_test_split(
