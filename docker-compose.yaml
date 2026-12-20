@@ -1,4 +1,19 @@
 services:
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: /api
+      VITE_PROXY_TARGET: http://backend:8000   # <-- yahan apni backend service ka naam aur internal port
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
   backend:
     build: ./backend
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
@@ -6,6 +21,8 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
+    environment:
+      REDIS_URL: redis://redis:6379/0
   
 
   redis:
@@ -25,6 +42,9 @@ services:
       - ./backend:/app
     depends_on:
       - redis
+    environment:
+      REDIS_URL: redis://redis:6379/0
+
 
 
 volumes:

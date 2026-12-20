@@ -20,6 +20,11 @@ from fastapi import FastAPI
 app = FastAPI(lifespan=lifespan)
 
 
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://loomi-ml.vercel.app",
+]
 
 app.add_middleware(
     CORSMiddleware,
@@ -53,12 +58,11 @@ app.add_exception_handler(
 )
 
 @app.get("/health")
-@limiter.limit("5/minutes")
 async def health(
     request : Request
 ):
     return {
-        "status" : True
+        "status" : "OK"
     }
 
 @app.get("/")
