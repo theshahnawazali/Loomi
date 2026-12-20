@@ -1,7 +1,7 @@
 import uuid
 from app.database.base import Base
 from sqlalchemy import text, Integer, String, DateTime, ForeignKey, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -25,4 +25,9 @@ class Datasets(Base):
             "name",
             name="uq_project_dataset_name"
         ),
+    )
+
+    trainings: Mapped[list["Training"]] = relationship( # type: ignore
+        "Training",
+        back_populates="dataset"
     )

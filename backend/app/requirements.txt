@@ -17,3 +17,4 @@ numpy
 celery[redis]
 python-multipart
 slowapi
+scikit-learn

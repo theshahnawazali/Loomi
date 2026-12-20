@@ -14,3 +14,7 @@ class RefreshToken(BaseModel):
 
 class ResetPassword(BaseModel):
     new_password : str
+
+class User(BaseModel):
+    name : str = None
+    email : str = None

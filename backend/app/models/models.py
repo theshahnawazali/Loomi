@@ -1,7 +1,7 @@
 import uuid
 from app.database.base import Base
 from sqlalchemy import String, Integer, ForeignKey, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -14,3 +14,12 @@ class Models(Base):
     model_name : Mapped[str] = mapped_column(String(255),nullable=False)
     model_name : Mapped[str] = mapped_column(String(255),nullable=False,unique=True)
     scores : Mapped[dict | None] = mapped_column(JSONB,nullable=False,default=dict)
+
+    training_id: Mapped[int] = mapped_column(
+        ForeignKey("training.id")
+    )
+
+    training: Mapped["Training"] = relationship( # type: ignore
+        "Training",
+        back_populates="models"
+    )

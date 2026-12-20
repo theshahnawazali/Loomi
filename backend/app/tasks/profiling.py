@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.models import *
 from app.database.celery_app import celery
 from sqlalchemy import select
-from app.database.connection import SessionLocal
+from app.database.connection import get_db
 
 @celery.task(max_retries=3)
 def profileDF(
@@ -21,7 +21,7 @@ def profileDF(
         index=df_dict["index"]
     )
 
-    db = SessionLocal()
+    db = get_db()
 
     try:
         dataset = db.scalar(
@@ -55,7 +55,7 @@ def profileDF(
             is_catogorical = False
 
             if dtype in NUMERICAL:
-                if df[col].nunique() > 5:
+                if df[col].nunique() < 5:
                     is_catogorical = True
 
                 

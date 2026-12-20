@@ -13,6 +13,7 @@ celery = Celery(
     backend=REDIS_URL,
     include=[
         "app.tasks.profiling",
+        "app.tasks.run_training"
     ]
 )
 
@@ -26,4 +27,4 @@ celery.conf.update(
 )
 
 # Automatically discover tasks from the app.tasks package.
-celery.autodiscover_tasks(["app.tasks"])
+celery.autodiscover_tasks(["app.tasks",])

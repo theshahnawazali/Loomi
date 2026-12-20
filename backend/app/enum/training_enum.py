@@ -11,3 +11,9 @@ class Algorithms(str, Enum):
     KNN = "knn"
     SVM = "svm"
     DECISION_TREE = "decision_tree"
+
+class TrainingStatus(str, Enum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"

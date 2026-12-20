@@ -1,29 +1,24 @@
+import redis.asyncio as redis
 from fastapi import FastAPI, Request
 from app.models import *
-from app.database.connection import engine
+from app.database.connection import get_engine
 from app.database.base import Base
 from app.exceptions.exception import AppExceptions
 from app.exceptions.handler import input_filed_empty_handler
 from app.routes import *
-from contextlib import asynccontextmanager
-from app.database.buckets import ensure_buckets
 from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from app.core.limiter import limiter
 from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import origins
+from app.core.lifespan import lifespan
 
-# Check all bucket are exit
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Check for required Supabase Storage buckets and create them if missing.
-    await ensure_buckets()
 
-    yield
-
+from fastapi import FastAPI
 
 # Initialize the FastAPI application with the lifespan handler.
 app = FastAPI(lifespan=lifespan)
+
 
 origins = [
     "http://localhost:5173",
@@ -40,6 +35,7 @@ app.add_middleware(
 )
 
 # Create all database tables defined in the SQLAlchemy models if they don't exist.
+engine = get_engine()
 Base.metadata.create_all(engine)
 
 # Register all application routers with the FastAPI app.

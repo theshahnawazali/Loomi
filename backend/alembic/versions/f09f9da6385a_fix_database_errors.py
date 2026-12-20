@@ -1,8 +1,8 @@
-"""Initial UUID schema
+"""Fix Database Errors
 
-Revision ID: 8d7a81b6ad44
-Revises: 
-Create Date: 2026-10-17 02:53:27.293861
+Revision ID: f09f9da6385a
+Revises: 8fcf2b170fda
+Create Date: 2026-12-19 15:28:02.214379
 
 """
 from typing import Sequence, Union
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '8d7a81b6ad44'
-down_revision: Union[str, Sequence[str], None] = None
+revision: str = 'f09f9da6385a'
+down_revision: Union[str, Sequence[str], None] = '8fcf2b170fda'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
