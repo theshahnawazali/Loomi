@@ -2,6 +2,7 @@ import httpx
 from fastapi import HTTPException, Header, status
 from supabase_auth.errors import AuthApiError
 from app.database.connection import get_supabase
+from app.service.storage import StorageService
 
 async def get_current_user(authorization: str = Header(...)):
     if not authorization.startswith("Bearer "):
@@ -53,3 +54,6 @@ async def get_current_user(authorization: str = Header(...)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired authentication token"
         )
+
+async def get_storage() -> StorageService: # type: ignore
+    return await StorageService.create()

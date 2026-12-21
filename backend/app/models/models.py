@@ -12,7 +12,7 @@ class Models(Base):
     id : Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,server_default=text("gen_random_uuid()"))
     dataset_id : Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),ForeignKey("datasets.id"),nullable=True)
     model_name : Mapped[str] = mapped_column(String(255),nullable=False)
-    model_name : Mapped[str] = mapped_column(String(255),nullable=False,unique=True)
+    unique_name : Mapped[str] = mapped_column(String(255),nullable=False,unique=True)
     scores : Mapped[dict | None] = mapped_column(JSONB,nullable=False,default=dict)
 
     training_id: Mapped[int] = mapped_column(

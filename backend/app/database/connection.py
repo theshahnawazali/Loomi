@@ -3,7 +3,7 @@ import asyncio
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from supabase import acreate_client
+from supabase import acreate_client, AsyncClient
 import redis.asyncio as redis
 
 load_dotenv()
@@ -48,6 +48,7 @@ class SupabaseManager:
         self.supabase_key = os.getenv("SUPABASE_KEY")
 
         self._client = None
+        self._new_client = None
         self._lock = asyncio.Lock()
 
     async def _create_client(self):
@@ -55,6 +56,22 @@ class SupabaseManager:
             self.project_url,
             self.supabase_key
         )
+
+    async def create_worker_client(self):
+        return await acreate_client(
+            supabase_url=self.project_url,
+            supabase_key=self.supabase_key
+        )
+
+    async def close_worker_client(
+        self,
+        client : AsyncClient
+    ):
+        """Release the HTTP connections of a client."""
+        session = getattr(client.storage, "session", None)
+        if session is not None:
+            await session.aclose()
+
 
     async def get_client(self):
         """Return a shared Supabase client."""
@@ -130,6 +147,11 @@ def get_engine():
 async def get_supabase():
     return await supabase_manager.get_client()
 
+async def worker_client():
+    return await supabase_manager.create_worker_client()
+
+async def close_worker_client(client : AsyncClient):
+    return await supabase_manager.close_worker_client(client=client)
 
 async def get_supabase_for_token(access_token: str):
     return await supabase_manager.get_client_for_token(access_token)

@@ -7,6 +7,7 @@ from app.preprocessing.engine.preprocessor import Preprocessor
 from app.preprocessing.engine.pipeline_builder import PipelineBuilder
 from app.ml.models.factory import get_model
 from app.ml.evaluation import Evaluator
+from app.database.connection import get_supabase
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +103,8 @@ class Trainer:
             },
             path,
         )
+
+        logger.info("Model save successfully.")
 
     def _validate_data(self, df: pd.DataFrame) -> None:
         # Fail early with a clear message instead of a cryptic error later

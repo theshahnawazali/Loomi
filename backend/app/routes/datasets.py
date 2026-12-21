@@ -17,6 +17,8 @@ from typing import Annotated
 from app.database.connection import get_supabase
 from app.core.limiter import limiter
 from app.schemas import *
+from app.core.dependancies import get_storage
+from app.service.storage import StorageService
 
 
 router = APIRouter(tags=["Datesets"])
@@ -28,6 +30,7 @@ async def upload_datasets(
     data: Annotated[str, Form()],
     file : UploadFile = File(...),
     db : Session = Depends(get_db),
+    storage: StorageService = Depends(get_storage),
     authorization = Depends(get_current_user)
 ):
     # 1. Parse and validate JSON form field
@@ -77,15 +80,12 @@ async def upload_datasets(
     unique_name = f"{uuid.uuid4()}.csv"
 
     try:
-        # 6. Upload CSV to Supabase Storage
-        supabase = await get_supabase()
-
-        response = await supabase.storage.from_("datasets").upload(
+        response = await storage.upload_dataset(
             path=unique_name,
             file=content,
             file_options={
                 "content-type": "text/csv",
-            },
+            }
         )
 
         # 7. Save dataset metadata in database
