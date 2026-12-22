@@ -1,4 +1,3 @@
 ## API Documentation
 
-For a complete list of available API endpoints,
-see [API Endpoints Reference](./ENDPOINTS.md).
+For the API endpoint index and modular endpoint guides, see the [API documentation index](./README.md).
