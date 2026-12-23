@@ -1,66 +1,63 @@
-# API Endpoints Reference
+# API Endpoint Reference
 
-> A centralized reference for all API endpoints, including HTTP methods, routes, descriptions, authentication requirements, and links to detailed documentation.
+These are the HTTP routes registered by `backend/app/main.py` and its routers. Paths are relative to the backend origin and do not include the frontend's optional `/api` proxy prefix.
 
-## Base URL
+## System
 
-```http
-/api
-```
+| Method | Path | Auth | Limit | Details |
+|---|---|---:|---|---|
+| GET | `/` | No | 5/minute | [System endpoints](./api/SYSTEM.md#root) |
+| GET | `/health` | No | None declared | [System endpoints](./api/SYSTEM.md#health) |
+| GET | `/docs` | No | None declared | [System endpoints](./api/SYSTEM.md#interactive-api-documentation) |
+| GET | `/docs/oauth2-redirect` | No | None declared | [System endpoints](./api/SYSTEM.md#interactive-api-documentation) |
+| GET | `/openapi.json` | No | None declared | [System endpoints](./api/SYSTEM.md#interactive-api-documentation) |
+| GET | `/redoc` | No | None declared | [System endpoints](./api/SYSTEM.md#interactive-api-documentation) |
 
 ## Authentication
 
-Most protected endpoints require a Bearer access token.
+| Method | Path | Auth | Limit | Details |
+|---|---|---:|---|---|
+| POST | `/auth/signup` | No | 5/minute | [Authentication](./api/AUTHENTICATION.md#sign-up) |
+| POST | `/auth/login` | No | 5/minute | [Authentication](./api/AUTHENTICATION.md#login) |
+| POST | `/auth/refresh` | Yes | 5/minute | [Authentication](./api/AUTHENTICATION.md#refresh-session) |
+| GET | `/auth/logout` | Yes | 2/minute | [Authentication](./api/AUTHENTICATION.md#logout) |
+| GET | `/auth/me` | Yes | 5/minute | [Authentication](./api/AUTHENTICATION.md#get-current-user) |
+| PATCH | `/auth/me` | Yes | 5/minute | [Authentication](./api/AUTHENTICATION.md#update-current-user) |
+| POST | `/auth/update-password` | Yes | None declared | [Authentication](./api/AUTHENTICATION.md#update-password) |
 
-For details, see [Authentication Documentation](./api/AUTHENTICATION.md).
+## Projects
 
-## Endpoint Summary
+| Method | Path | Auth | Limit | Details |
+|---|---|---:|---|---|
+| POST | `/projects` | Yes | 5/minute | [Projects](./api/PROJECTS.md#create-project) |
+| GET | `/projects` | Yes | 5/minute | [Projects](./api/PROJECTS.md#list-projects) |
+| GET | `/projects/{project_id}` | Yes | 5/minute | [Projects](./api/PROJECTS.md#get-project) |
+| PATCH | `/projects/{id}/name` | Yes | 5/minute | [Projects](./api/PROJECTS.md#update-project-name) |
+| PATCH | `/projects/{id}/description` | Yes | 5/minute | [Projects](./api/PROJECTS.md#update-project-description) |
+| DELETE | `/projects/{project_id}` | Yes | 5/minute | [Projects](./api/PROJECTS.md#delete-project) |
 
-### Dataset Endpoints
+**Implementation note:** the two project update route templates contain `{id}`, but their handler arguments are named `project_id` and have no default. FastAPI's actual route registration/parameter validation should be treated as authoritative; whether these endpoints initialize successfully is **not confirmed from implementation without running the application**.
 
-| Method | Endpoint | Description | Auth | Details |
-|---|---|---|---|---|
-| POST | `/projects/{project_id}/datasets` | Upload a dataset to a project | Yes | [Details](./api/DATASETS.md) |
-| GET | `/datasets/{dataset_id}` | Retrieve dataset information | Yes | [Details](./api/DATASETS.md) |
-| GET | `/datasets/{project_id}/preview` | Preview dataset associated with a project | Yes | [Details](./api/DATASETS.md) |
-| GET | `/project/{project_id}/datasets` | Retrieve project datasets | Yes | [Details](./api/DATASETS.md) |
-| GET | `/datasets/{dataset_id}/columns` | Retrieve dataset columns | Yes | [Details](./api/DATASETS.md) |
-| DELETE | `/datasets/{dataset_id}` | Delete a dataset | Yes | [Details](./api/DATASETS.md) |
-| POST | `/datasets/{dataset_id}/target` | Set the target column | Yes | [Details](./api/DATASETS.md) |
+## Datasets
 
+| Method | Path | Auth | Limit | Details |
+|---|---|---:|---|---|
+| POST | `/projects/{project_id}/datasets` | Yes | 5/minute | [Datasets](./api/DATASETS.md#upload-dataset) |
+| GET | `/datasets/{dataset_id}` | Yes | 5/minute | [Datasets](./api/DATASETS.md#get-dataset-information) |
+| GET | `/datasets/{project_id}/preview` | Yes | 5/minute | [Datasets](./api/DATASETS.md#preview-first-10-rows) |
+| GET | `/project/{project_id}/datasets` | Yes | 5/minute | [Datasets](./api/DATASETS.md#get-full-dataset) |
+| GET | `/datasets/{dataset_id}/columns` | Yes | 5/minute | [Datasets](./api/DATASETS.md#get-profiled-columns) |
+| DELETE | `/datasets/{dataset_id}` | Yes | 5/minute | [Datasets](./api/DATASETS.md#delete-dataset) |
+| POST | `/datasets/{dataset_id}/target` | Yes | 5/minute | [Datasets](./api/DATASETS.md#set-target-column) |
 
-## Common API Conventions
+The path variables called `project_id` in the preview and full-dataset paths are queried against `Datasets.id` by the handlers, not against `Datasets.project_id`.
 
-| Convention | Description |
-|---|---|
-| Authentication | Bearer token, where required |
-| Content Type | `application/json` or endpoint-specific format |
-| Rate Limiting | Endpoint-specific limits |
-| Error Handling | HTTP status codes and structured error responses |
-| API Versioning | [Specify versioning strategy] |
+## Training
 
-## HTTP Status Codes
+| Method | Path | Auth | Limit | Details |
+|---|---|---:|---|---|
+| POST | `/projects/{dataset_id}/train` | Yes | 5/minute | [Training](./api/TRAINING.md#start-a-training-run) |
 
-| Status | Description |
-|---|---|
-| 200 | Successful request |
-| 201 | Resource created |
-| 204 | Successful request with no response body |
-| 400 | Bad request |
-| 401 | Unauthorized |
-| 403 | Forbidden |
-| 404 | Resource not found |
-| 422 | Validation error |
-| 429 | Rate limit exceeded |
-| 500 | Internal server error |
+## Inventory
 
-## Detailed Documentation
-
-- [Authentication](./api/AUTHENTICATION.md)
-- [Datasets](./api/DATASETS.md)
-- [Projects](./api/PROJECTS.md)
-
----
-
-**Last Updated:** 04-10-2026 
-**Documentation Version:** 1.0
+**27 HTTP routes** are documented: 23 application route declarations (2 system, 7 authentication, 6 project, 7 dataset, and 1 training) plus FastAPI's 4 automatically generated OpenAPI/interactive-documentation routes (`/docs`, `/docs/oauth2-redirect`, `/openapi.json`, and `/redoc`). Application startup behavior for the project name/description routes is flagged above.

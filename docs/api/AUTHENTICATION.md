@@ -1,197 +1,190 @@
-# Authentication API Documentation
+# Authentication API
 
-This page serves as the complete guide for handling User Authentication in our application using **JWT (JSON Web Tokens)**. Users can sign up, log in, and refresh their sessions securely using these endpoints.
+Authentication is provided by Supabase Auth. For protected routes, Loomi expects the Supabase access token in the `Authorization` header. The API does not define application roles or admin permissions.
 
-## 🚀 Overview
+Base paths are direct backend paths (for example `http://localhost:8000/auth/me`). The frontend's Vite proxy may add `/api` and strips it before forwarding.
 
-Our authentication system uses a three-step process:
-1.  **Signup:** New users register with an email and password.
-2.  **Login:** Existing users authenticate to get access tokens.
-3.  **Refresh:** When the access token expires, users can log in using a Refresh Token without logging out completely.
+## Shared authentication behavior
 
-### 🛡️ Security Features
-*   **Password Policy:** Minimum length of 8 characters required.
-*   **Email Validation:** Only valid email formats are accepted (no spaces before/after).
-*   **Session Management:** Login attempts create session records to prevent abuse.
-*   **Token Types:** We issue both Access Tokens (short-lived) and Refresh Tokens (long-lived).
+The `get_current_user` dependency requires a header beginning exactly with `Bearer ` and passes the remaining token to Supabase `get_user`. Missing headers are rejected by FastAPI with `422`; malformed, invalid, or expired credentials return `401`. A Supabase connection failure may return `503`.
 
----
+Protected auth routes: refresh, logout, get current user, update current user, and update password. Signup and login are public.
 
-## 📊 Authentication Flow Diagram
+## Sign up
 
-A visual representation of how the tokens are generated:
+### `POST /auth/signup`
 
-```mermaid
-graph TD
-    A[User] -->|1. Sign up| B(API: POST /auth/signup)
-    B -->|Success| C{Return JWTs}
-    C --> D[Access Token]
-    C --> E[Refresh Token]
-    
-    F[User] -->|2. Login| B
-    B --> G{Verify Credentials}
-    G -->|Valid| H[Return JWTs + Session]
-    G -->|Invalid| I[Error Response]
-    
-    D --> J[API Call]
-    J --> K{Token Expired?}
-    K -->|Yes| L[Use Refresh Token]
-    L --> M(API: POST /auth/refresh)
-    M --> N[New Access Token]
-    N --> D
+Creates a Supabase Auth account using email/password and stores `name` as user metadata `display_name`. Use this to register a new account. No bearer token is required. Rate limit: 5/minute.
+
+**Headers:** `Content-Type: application/json`.
+
+**JSON body (`SignUp`):**
+
+| Field | Type | Required | Validation |
+|---|---|---:|---|
+| `name` | string | Yes | Must not be an empty string |
+| `email` | email string | Yes | Pydantic `EmailStr` and the handler's email regex |
+| `password` | string | Yes | Must not be empty; at least 8 characters |
+
+Whitespace-only name/password are not trimmed before emptiness checks. Pydantic may reject malformed/missing values with `422` before handler logic.
+
+```bash
+curl -X POST http://localhost:8000/auth/signup \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Sam Rivera","email":"sam@example.com","password":"correct-horse-42"}'
 ```
 
-## 1. Sign Up Endpoint
+**Success:** `200 OK`, the Supabase Auth `sign_up` response is returned directly. Exact response fields depend on Supabase Auth/configuration and are **Not confirmed from implementation**; email confirmation settings may affect whether a session is present.
 
-Registers a new user with their name, email, and password.
+**Errors:** custom empty-field, email-regex, and short-password errors return `422` as `{"success":false,"message":"..."}`. Pydantic input validation also returns `422` with `detail`. A Supabase `AuthApiError` becomes `400` with `{"detail":"<provider error>"}`. Other provider/runtime errors are not explicitly translated here.
 
-| Property | Type | Description |
-|---|---|---|
-| `method` | POST | - |
-| `path` | `/auth/signup` | - |
-| `body` | JSON | User Registration Data |
+## Login
 
-### 🧪 Request Example (JSON)
+### `POST /auth/login`
+
+Exchanges credentials for a Supabase Auth sign-in response. No bearer token is required. Rate limit: 5/minute.
+
+**Headers:** `Content-Type: application/json`.
+
+**JSON body (`Login`):**
+
+| Field | Type | Required | Validation |
+|---|---|---:|---|
+| `email` | email string | Yes | `EmailStr` and handler email regex |
+| `password` | string | Yes | Non-empty and at least 8 characters |
+
+```bash
+curl -X POST http://localhost:8000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"sam@example.com","password":"correct-horse-42"}'
+```
+
+**Success:** `200 OK`; returns the Supabase `sign_in_with_password` response without reshaping it. Exact fields depend on Supabase and are **Not confirmed from implementation**.
+
+**Errors:** custom validation conditions return `422` as described for signup. Pydantic failures return `422`. A Supabase `AuthApiError` is returned as `400` with provider text in `detail`.
+
+## Refresh session
+
+### `POST /auth/refresh`
+
+Requests a Supabase session refresh using body field `token`. The route also requires a currently valid bearer access token due to `get_current_user`; therefore this implementation does not confirm that an expired access token alone can reach the refresh operation. Rate limit: 5/minute.
+
+**Headers:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`.
+
+**JSON body (`RefreshToken`):**
+
+| Field | Type | Required |
+|---|---|---:|
+| `token` | string | Yes |
+
+```bash
+curl -X POST http://localhost:8000/auth/refresh \
+  -H 'Authorization: Bearer YOUR_CURRENT_ACCESS_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"token":"YOUR_REFRESH_TOKEN"}'
+```
+
+**Success:** `200 OK`; returns Supabase `refresh_session` response directly. Its exact shape is **Not confirmed from implementation**.
+
+**Errors:** `401` from the bearer dependency if authentication fails; `422` for request validation; `500` with provider error text in `detail` when Supabase raises `AuthApiError`; `429` on rate limit.
+
+## Logout
+
+### `GET /auth/logout`
+
+Calls Supabase `sign_out` for an authenticated request. Rate limit: 2/minute.
+
+**Headers:** `Authorization: Bearer <access_token>`. No query or body parameters.
+
+```bash
+curl http://localhost:8000/auth/logout \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN'
+```
+
+**Success:** `200 OK`; the Supabase `sign_out` response is returned as-is and exact shape is **Not confirmed from implementation**.
+
+**Errors:** bearer dependency errors (`401`, or `503` if Supabase is unavailable), `500` with provider error text on `AuthApiError`, and `429` on rate limit.
+
+## Get current user
+
+### `GET /auth/me`
+
+Returns the user object produced by Supabase token validation, wrapped in the dependency result. Rate limit: 5/minute.
+
+**Headers:** `Authorization: Bearer <access_token>`.
+
+```bash
+curl http://localhost:8000/auth/me \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN'
+```
+
+**Success (`200 OK`):** the dependency returns `{"user": <Supabase user>, "access_token": "<provided token>"}` and the handler returns this object directly. Exact user fields are provider-defined.
+
+**Errors:** `401` invalid/missing/expired token (a missing required header may be `422`); `503` if Supabase Auth is temporarily unavailable; `429` on rate limit.
+
+## Update current user
+
+### `PATCH /auth/me`
+
+Updates the authenticated Supabase user's email and/or `display_name`. Rate limit: 5/minute.
+
+**Headers:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`.
+
+**JSON body (`User`):** `name` and `email` are nullable strings with defaults of `null`; both are optional at the schema level. `email` is a plain string here, not `EmailStr`. The handler sends both values to Supabase (including `null` when omitted) and nests `name` under `user_metadata.display_name`.
+
+```bash
+curl -X PATCH http://localhost:8000/auth/me \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Sam Rivera","email":"sam@example.com"}'
+```
+
+**Success (`200 OK`):**
 
 ```json
 {
-  "name": "John Doe",
-  "email": "john@example.com",
-  "password": "secure123"
+  "message": "Details set Successfull",
+  "response": "<Supabase admin.update_user_by_id response>"
 }
 ```
 
-### ✅ Success Response (HTTP 200 OK)
+The `response` value is the provider's object; exact fields are **Not confirmed from implementation**.
 
-Returns a JSON object with tokens and user ID.
+**Errors:** bearer dependency errors; `503` for `httpx.ReadTimeout`; any other exception is caught and mapped to `401` with `"Could not authenticate user"`; `429` on rate limit.
+
+## Update password
+
+### `POST /auth/update-password`
+
+Changes the password for the authenticated Supabase user. This route has no explicit route-specific rate limit.
+
+**Headers:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`.
+
+**JSON body (`ResetPassword`):**
+
+| Field | Type | Required | Additional validation |
+|---|---|---:|---|
+| `new_password` | string | Yes | No minimum length is enforced by this route's schema/handler |
+
+```bash
+curl -X POST http://localhost:8000/auth/update-password \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"new_password":"a-new-password"}'
+```
+
+**Success (`200 OK`):**
 
 ```json
-{
-  "success": true,
-  "user_id": 1,
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6...",
-  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-}
+{"message":"Password updated successfully"}
 ```
 
-### ❌ Error Handling (HTTP 400 Bad Request)
+**Errors:** bearer dependency errors; `422` for missing body field; `401` with `"Password update failed or authentication expired"` on `AuthApiError`. Other exception handling is **Not confirmed from implementation**.
 
-If fields are empty, email format is invalid, or password is less than 8 characters.
+## Typical integration flow
 
-| Error Code | Description | Example Message |
-|---|---|---|
-| `InputFieldCannotBeEmpty` | Name, Email, or Password is missing. | "Email cannot be empty." |
-| `InputValidEmail` | Invalid email format (e.g., has spaces). | "Invalid email format." |
-| `PasswordLength` | Password must be at least 8 characters. | "Password is too short." |
-| `EmailAlreadyExist` | User with this email already exists. | "User with this email already registered." |
-
----
-
-## 2. Login Endpoint
-
-Authenticates a user based on their email and password. Generates new tokens if login details match.
-
-| Property | Type | Description |
-|---|---|---|
-| `method` | POST | - |
-| `path` | `/auth/login` | - |
-| `body` | JSON | Login Data (Email + Password) |
-
-### 🧪 Request Example (JSON)
-
-```json
-{
-  "email": "john@example.com",
-  "password": "secure123"
-}
-```
-
-### ✅ Success Response (HTTP 200 OK)
-
-Returns user data and tokens. Session details are automatically created in the database to ensure secure login tracking.
-
-```json
-{
-  "success": true,
-  "user_id": 1,
-  "access_token": "eyJhbGci...",
-  "refresh_token": "eyJhbGci..."
-}
-```
-
-### ❌ Error Handling (HTTP 403/400)
-
-If email or password is missing, invalid, or user doesn't exist.
-
-- **`EmailDoesNotExist`**: The provided email was not found in the system.
-- **General Validation Errors**: See Sign Up errors if input format is incorrect.
-
----
-
-## 3. Refresh Token Endpoint
-
-When a user's Access Token expires, they can use this endpoint to get a new one using a valid Refresh Token.
-
-| Property | Type | Description |
-|---|---|---|
-| `method` | POST | - |
-| `path` | `/auth/refresh` | - |
-| `body` | JSON | Only requires a refresh token |
-
-### 🧪 Request Example (JSON)
-
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIs..."
-}
-```
-
-> **Note:** The `token` value should contain the old Refresh Token.
-
-### ✅ Success Response (HTTP 200 OK)
-
-Returns only the new access token to replace the expired one.
-
-```json
-{
-  "success": true,
-  "access_token": "eyJhbGciOiJIUzI1NiIs..."
-}
-```
-
-> **Note:** The returned `access_token` is the new Access Token.
-
-### ❌ Error Handling (HTTP 401 Unauthorized)
-
-| Error | Description |
-|---|---|
-| `Refresh token can not be empty` | Body is missing or invalid. |
-| `Invalid refresh token` | The token provided is expired or does not match any session record. |
-
----
-
-## 📝 Usage Notes & Best Practices
-
-1. **Security:** Store tokens securely (e.g., HttpOnly cookies or secure client-side storage). Never share `refresh_token` via email or social media links.
-
-2. **Password Policy:** Users should use strong, unique passwords. The minimum password length enforced is 8 characters.
-
-3. **Email Validation:** The system enforces strict email regex (`[^@\s]+@[^@\s]+\.[^@\s]+`) to ensure no spaces are present near the `@` symbol.
-
-4. **Rate Limiting:** (Recommended) Implement rate limiting on `/auth/refresh` to prevent token flooding attacks.
-
----
-
-## 📌 API Summary
-
-| Endpoint | Method | Description |
-|---|---|---|
-| `/auth/signup` | POST | Register a new user |
-| `/auth/login` | POST | Authenticate user and generate tokens |
-| `/auth/refresh` | POST | Generate a new access token |
-
----
-
-**Last Updated:** September 21, 2026
-
-**Version:** 1.0.0
+1. Register with `POST /auth/signup`, or authenticate with `POST /auth/login`.
+2. Read the access token from the provider response when a session is returned. The exact provider response shape varies with Supabase configuration.
+3. Send that token as a Bearer token to protected endpoints.
+4. To refresh, send the refresh token in `{"token":"..."}` to `/auth/refresh`; note that the current implementation additionally validates a bearer access token.
+5. To end a session or change account details, call logout, profile update, or password update as appropriate.
