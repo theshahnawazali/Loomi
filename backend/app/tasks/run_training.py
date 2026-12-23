@@ -1,5 +1,4 @@
 import os
-import logging
 import uuid
 from datetime import datetime, timezone
 
@@ -13,8 +12,9 @@ from app.service.storage import StorageService
 from app.ml.trainer import Trainer
 from app.enum.training_enum import TrainingStatus
 from app.tasks.async_runner import run_async
+from app.core.logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 def _mark_failed(db, training_id: uuid.UUID, message: str) -> None:

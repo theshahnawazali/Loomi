@@ -1,12 +1,13 @@
-import logging
-from ..handlers import ColumnHandlers
-from sklearn.compose import ColumnTransformer
-from app.database.connection import get_db, close_db
-from app.models import *
 from sqlalchemy import select
 from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
 
-logger = logging.getLogger(__name__)
+from ..handlers import ColumnHandlers
+from app.database.connection import get_db, close_db
+from app.models import *
+from app.core.logger import get_logger
+
+logger = get_logger(__name__)
 
 class PipelineBuilder:
     def __init__(self, config):
