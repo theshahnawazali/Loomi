@@ -12,15 +12,16 @@ Loomi is a **no-code AutoML platform**. A user uploads a CSV, Loomi profiles eve
 2. [Tech stack](#tech-stack)
 3. [Architecture](#architecture)
 4. [How a training run works](#how-a-training-run-works)
-5. [Project structure](#project-structure)
-6. [Getting started](#getting-started)
-7. [Configuration](#configuration)
-8. [Database schema](#database-schema)
-9. [Training in detail](#training-in-detail)
-10. [Design decisions](#design-decisions)
-11. [Roadmap](#roadmap)
-12. [Troubleshooting](#troubleshooting)
-13. [API documentation](#api-documentation)
+5. [Supported Algorithms](#supported-algorithms)
+6. [Project structure](#project-structure)
+7. [Getting started](#getting-started)
+8. [Configuration](#configuration)
+9. [Database schema](#database-schema)
+10. [Training in detail](#training-in-detail)
+11. [Design decisions](#design-decisions)
+12. [Roadmap](#roadmap)
+13. [Troubleshooting](#troubleshooting)
+14. [API documentation](#api-documentation)
 
 ---
 
@@ -85,6 +86,30 @@ Client polls the training row until the status is final.
    5. builds the model from the registry and fits it,
    6. evaluates on train and test.
 6. Metrics, row counts and the final status are written to the `training` row. If anything fails, the status becomes `failed` and the reason is stored in `error_message`.
+
+## Supported Algorithms
+
+Pass the `key` as the model name in the training request. Hyperparameters are validated against a per-model config, and unknown fields are rejected.
+
+| Key | Regression | Classification |
+|---|---|---|
+| `linear` | LinearRegression | LogisticRegression |
+| `ridge` | Ridge | RidgeClassifier |
+| `ridge-cv` | RidgeCV | RidgeClassifierCV |
+| `lasso` | Lasso | – |
+| `lasso-cv` | LassoCV | – |
+| `elastic-net` | ElasticNet | – |
+| `elastic-net-cv` | ElasticNetCV | – |
+| `logistic` | – | LogisticRegression |
+| `logistic-cv` | – | LogisticRegressionCV |
+| `decision-tree` | DecisionTreeRegressor | DecisionTreeClassifier |
+| `random-forest` | RandomForestRegressor | RandomForestClassifier |
+| `gradient-boosting` | GradientBoostingRegressor | GradientBoostingClassifier |
+| `svm` | SVR | SVC |
+| `knn` | KNeighborsRegressor | KNeighborsClassifier |
+| `naive-bayes` | – | GaussianNB |
+
+A dash (–) means the algorithm does not support that task.
 
 ## Project structure
 
@@ -396,13 +421,13 @@ A trained model is saved with `joblib` together with the fitted preprocessing pi
 - [x] Column profiling and per-column strategy selection
 - [x] Asynchronous training with Celery
 - [x] Regression and classification with train and test metrics
-- [ ] Upload the trained model to storage, add a path column to `model` and create its row
+- [x] Upload the trained model to storage, add a path column to `model` and create its row
+- [x] More algorithms (decision tree, gradient boosting)
+- [x] Scaling strategies (standard, min-max, robust)
 - [ ] Prediction endpoint
-- [ ] Scaling strategies (standard, min-max, robust)
 - [ ] Outlier handling
 - [ ] Feature engineering (for example extracting a title from a name, family size)
 - [ ] Feature selection
-- [ ] More algorithms (decision tree, gradient boosting)
 - [ ] Multiple datasets per project
 - [ ] Model comparison
 - [ ] Explainability (SHAP)

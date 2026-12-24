@@ -20,5 +20,6 @@ class DatasetConfigSchema(Base):
     null_count : Mapped[int] = mapped_column(Integer,nullable=False)
     user_impute_strategy : Mapped[ImputeStrategy] = mapped_column(SQLEnum(ImputeStrategy),nullable=True,default=ImputeStrategy.NONE)
     user_encode_strategy : Mapped[EncodeStrategy] = mapped_column(SQLEnum(EncodeStrategy),nullable=True,default=EncodeStrategy.NONE)
+    user_scale_stretegy : Mapped[bool] = mapped_column(Boolean,nullable=True,default=False)
     is_categorical : Mapped[Boolean] = mapped_column(Boolean,nullable=True)
     config_json : Mapped[dict | None] = mapped_column(JSONB,nullable=True,default=dict)

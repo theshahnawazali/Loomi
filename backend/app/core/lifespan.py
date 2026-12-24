@@ -2,13 +2,13 @@ from contextlib import asynccontextmanager
 from app.database.buckets import ensure_buckets
 from app.database.connection import redis_manager
 from app.database.connection import get_supabase
+from app.core.logger import get_logger
 
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-import logging
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

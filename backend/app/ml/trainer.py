@@ -1,14 +1,14 @@
 import pandas as pd
 import joblib
-import logging
 
 from sklearn.model_selection import train_test_split
 from app.preprocessing.engine.preprocessor import Preprocessor
 from app.preprocessing.engine.pipeline_builder import PipelineBuilder
 from app.ml.models.factory import get_model
 from app.ml.evaluation import Evaluator
+from app.core.logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class Trainer:
@@ -102,6 +102,8 @@ class Trainer:
             },
             path,
         )
+
+        logger.info("Model save successfully.")
 
     def _validate_data(self, df: pd.DataFrame) -> None:
         # Fail early with a clear message instead of a cryptic error later
