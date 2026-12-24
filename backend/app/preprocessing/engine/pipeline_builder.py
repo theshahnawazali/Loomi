@@ -3,7 +3,6 @@ from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 
 from ..handlers import ColumnHandlers
-from app.database.connection import get_db, close_db
 from app.models import *
 from app.core.logger import get_logger
 
@@ -50,6 +49,7 @@ class PipelineBuilder:
         steps = []
         imputer = ColumnHandlers(column).build_imputer()
         encoder = ColumnHandlers(column).build_encoder()
+        scaler = ColumnHandlers(column).build_scaler()
 
 
         if imputer is not None:
@@ -57,6 +57,9 @@ class PipelineBuilder:
 
         if encoder is not None:
             steps.append(encoder)
+
+        if scaler is not None:
+            steps.append(scaler)
 
         transformer = Pipeline(steps) if steps else "passthrough"
 

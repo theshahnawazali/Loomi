@@ -16,6 +16,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `StorageService` for Supabase Storage with two kinds of clients: a cached client for the API
   and a fresh client per task for the Celery worker.
 - Upload of the trained model file to Supabase Storage.
+- Supported algorithms: ridge, ridge-cv, lasso, lasso-cv, elastic-net, elastic-net-cv, logistic, logistic-cv, decision-tree, random-forest, gradient-boosting, svm, knn and naive-bayes, for regression and classification where applicable.
+- Per-model hyperparameter validation with Pydantic configs (unknown fields are rejected).
+- Trained model upload to the Supabase `models` bucket.
 
 ### Fixed
 - Celery worker failing with `Event loop is closed` and `bound to a different event loop`
