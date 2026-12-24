@@ -1,257 +1,150 @@
-# Projects API Documentation
+# Projects API
 
-This section provides a complete guide for managing project-related operations in our application. Users can **create**, **list**, **view**, and **update** their own projects securely via RESTful endpoints. All project actions are protected by authentication to ensure only authorized users can access them.
+All project routes require a valid Supabase access token in `Authorization: Bearer <access_token>`. No application roles are defined. Project handlers derive a user id from the authenticated Supabase user and use SQLAlchemy to read or write `projects` rows.
 
----
+The direct backend origin is `http://localhost:8000`. Endpoint paths do not include the frontend proxy's optional `/api` prefix.
 
-## 🚀 Overview
+## Create project
 
-The Projects API manages CRUD (Create, Read, Update) operations for user-created projects. The system enforces strict ownership verification—users can only view, update, or delete their own projects. This prevents data from being accidentally viewed or tampered with by unauthorized users.
+### `POST /projects`
 
-### 🔐 Security Features
-*   **Authentication Required:** All endpoints require a valid JWT token to verify the current user.
-*   **Ownership Enforcement:** Only operations are allowed on projects belonging to the logged-in user.
-*   **Input Validation:** Project names and descriptions are validated to prevent empty or invalid data.
+Creates a project for the authenticated user. Rate limit: 5/minute.
 
----
+**Headers:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`.
 
-## 1. Create Project (Create)
+**Body (`ProjectDeatils`):**
 
-Allows users to create a new project with a name and optional description.
+| Field | Type | Required | Notes |
+|---|---|---:|---|
+| `projectName` | string | Yes | Trimmed before save; whitespace-only names are rejected |
+| `description` | string or null | No | Defaults to `null` in the schema, but handler calls `.strip()` on it. Send a string (including `""`) to avoid a `500` |
 
-| **Property** | **Type** | **Description** |
-| :--- | :--- | :--- |
-| `method` | POST | - |
-| `path` | `/projects` | - |
-| `body` | JSON | Project Details Data |
-| `headers` | Content-Type: application/json | Required for JSON body |
+```bash
+curl -X POST http://localhost:8000/projects \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"projectName":"Customer Churn","description":"Experiments for churn prediction"}'
+```
 
-### 🧪 Request Example (JSON)
+**Success (`200 OK`):**
 
 ```json
-{
-  "projectName": "My Website",
-  "description": "Building a new personal portfolio site."
-}
-
+{"success":true,"project_id":"7b2b1d08-26ee-42bc-92e9-39d57a6df2f0"}
 ```
 
-> ***Note:*** ***`projectName`*** ***is required, but*** ***`description`*** ***is optional.***
+`project_id` is the UUID generated for the new project.
 
-### ✅ Success Response (HTTP 201 Created)
+**Errors:** `400` if the trimmed name is empty; `409` if the database unique constraint detects an existing project with the same user and name (`{"detail":"Project with this name aleready exist."}`); `401` invalid bearer token; `422` schema validation; `429` rate limit. Database and dependency failures may return `500`.
 
-Returns a simple project object with the newly generated ID.
+## List projects
 
-```
-{
-  "success": true,
-  "project_id": 1
-}
+### `GET /projects`
 
-```
+Returns project rows whose `user_id` equals the authenticated user's ID. Use this to populate a project list. Rate limit: 5/minute.
 
-### ❌ Error Handling (HTTP Status Codes)
+**Headers:** `Authorization: Bearer <access_token>`. No query, body, or pagination parameters.
 
-| **ErrorDescriptionResponse Message** |                                       |                                         |
-| ------------------------------------ | ------------------------------------- | --------------------------------------- |
-| `400 - Project name required`        | Missing project name or empty string. | "Project name required."                |
-| `409 - Project already exists`       | Duplicate project names (same user).  | "Project with this name already exist." |
-
----
-
-## 2. Get All Projects
-
-Retrieves a list of all projects owned by the authenticated user. Useful for showing the user their dashboard or available tasks.
-
-| **PropertyTypeDescription** |                                |                    |
-| --------------------------- | ------------------------------ | ------------------ |
-| `method`                    | GET                            | -                  |
-| `path`                      | `/projects`                    | -                  |
-| `headers`                   | Authorization: Bearer \<token> | JWT Token Required |
-
-### ✅ Success Response (HTTP 200 OK)
-
-Returns a list of project objects. If no projects exist, the API returns a friendly error message instead of an empty array.
-
-```
-{
-  "projects": [
-    {
-      "id": 1,
-      "project_name": "Portfolio Site",
-      "description": "Building personal brand.",
-      "created_at": "2024-05-01T10:30:00Z"
-    }
-  ]
-}
-
+```bash
+curl http://localhost:8000/projects \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN'
 ```
 
-### ❌ Error Handling (HTTP Status Codes)
+**Success (`200 OK`):** When rows are returned, the response is a JSON array of serialized SQLAlchemy `Projects` objects, with fields corresponding to `id`, `user_id`, `project_name`, `description`, `created_at`, and `updated_at`. When there are no rows, service code returns:
 
-| **ErrorDescriptionResponse Message** |                        |                                            |
-| ------------------------------------ | ---------------------- | ------------------------------------------ |
-| `200 - Empty List`                   | No projects available. | "No projects are available at the moment." |
-
----
-
-## 3. Get Specific Project (Read)
-
-Retrieves details of a specific project based on its unique ID.
-
-| **PropertyTypeDescription** |                          |                                  |
-| --------------------------- | ------------------------ | -------------------------------- |
-| `method`                    | GET                      | -                                |
-| `path`                      | `/projects/{project_id}` | Project must belong to the user. |
-
-### 📂 Response Example (HTTP 200 OK)
-
-Returns a full project object with metadata.
-
-```
-{
-  "id": 1,
-  "project_name": "Portfolio Site",
-  "description": "Building personal brand.",
-  "created_at": "2024-05-01T10:30:00Z",
-  "updated_at": "2024-05-05T12:00:00Z"
-}
-
+```json
+{"message":"No projects are available at the moment. Please create a project to get started."}
 ```
 
-### ❌ Error Handling (HTTP Status Codes)
+There is no stable envelope shared between empty and non-empty results.
 
-| **ErrorDescriptionResponse Message** |                                 |                                              |
-| ------------------------------------ | ------------------------------- | -------------------------------------------- |
-| `404 - Project not found`            | Project does not exist.         | "No project available."                      |
-| `401/Forbidden`                      | User does not own this project. | Access denied (enforced by ownership check). |
+**Errors:** `401`, `429`, or database errors. No custom not-found status is used for an empty list.
 
----
+## Get project
 
-## 4. Update Project Name (Patch)
+### `GET /projects/{project_id}`
 
-Updates the name of a specific project. Only the project's owner can perform this action.
+Requests one project by path id. Rate limit: 5/minute.
 
-| **PropertyTypeDescription** |                                |                        |
-| --------------------------- | ------------------------------ | ---------------------- |
-| `method`                    | PATCH                          | -                      |
-| `path`                      | `/projects/{id}/name`          | -                      |
-| `body`                      | JSON                           | Project Name           |
-| `headers`                   | Content-Type: application/json | Required for JSON body |
+**Headers:** `Authorization: Bearer <access_token>`.
 
-### 🧪 Request Example (JSON)
+| Path parameter | Type | Required |
+|---|---|---:|
+| `project_id` | string (database UUID) | Yes |
 
-```
-{
-  "name": "Portfolio Site - New Design"
-}
-
+```bash
+curl http://localhost:8000/projects/7b2b1d08-26ee-42bc-92e9-39d57a6df2f0 \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN'
 ```
 
-### ✅ Success Response (HTTP 200 OK)
+**Response:** A matching row is returned as a serialized project object; if no row matches, the service returns `{"message":"No project available."}` with HTTP `200`. The implementation constructs its SQL filter with Python `and` between expressions rather than SQLAlchemy `and_`; whether both id and owner conditions are applied as intended is **Not confirmed from implementation**.
 
-Confirms the update and returns a success message.
+**Errors:** `401`, `429`, `422` for malformed routing input only if rejected by downstream parsing, or database errors.
 
-```
-{
-  "message": "Name change successfull"
-}
+## Update project name
 
-```
+### Declared route: `PATCH /projects/{id}/name`
 
-### ❌ Error Handling (HTTP Status Codes)
+The route decorator uses `{id}`, but the handler argument is named `project_id`. In FastAPI, `project_id` is consequently a required query parameter; the `id` path segment is not used by the handler. A usable request must provide both the path segment and query parameter. Application startup/route compatibility for this mismatch is **Not confirmed from implementation**.
 
-| **ErrorDescriptionResponse Message** |                                |                                              |
-| ------------------------------------ | ------------------------------ | -------------------------------------------- |
-| `404 - Project not found`            | ID does not exist.             | "No project available."                      |
-| `403/Forbidden`                      | User doesn't own this project. | Access denied (enforced by ownership check). |
+The handler also requires `name` as a query parameter (not a JSON body). Rate limit: 5/minute.
 
----
+**Headers:** `Authorization: Bearer <access_token>`.
 
-## 5. Update Project Description (Patch)
+| Parameter | Location | Type | Required |
+|---|---|---|---:|
+| `id` | path | string | Yes |
+| `project_id` | query | string | Yes |
+| `name` | query | string | Yes |
 
-Updates the description of a specific project without modifying the name.
-
-| **PropertyTypeDescription** |                                |                        |
-| --------------------------- | ------------------------------ | ---------------------- |
-| `method`                    | PATCH                          | -                      |
-| `path`                      | `/projects/{id}/description`   | -                      |
-| `body`                      | JSON                           | Project Description    |
-| `headers`                   | Content-Type: application/json | Required for JSON body |
-
-### 🧪 Request Example (JSON)
-
-```
-{
-  "description": "This project has been updated."
-}
-
+```bash
+curl -X PATCH 'http://localhost:8000/projects/7b2b1d08-26ee-42bc-92e9-39d57a6df2f0/name?project_id=7b2b1d08-26ee-42bc-92e9-39d57a6df2f0&name=Customer%20Churn%20V2' \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN'
 ```
 
-### ✅ Success Response (HTTP 200 OK)
+**Success (`200 OK`):** `{"message":"Name change successfull"}`.
 
-Confirms the update. Note that timestamp is automatically updated on the server.
+**Other behavior:** the service attempts to reject duplicate names with `ValueError("Project name already exists")`, which is not translated to an HTTP error by the route. A missing project can trigger an attribute error during the duplicate-name check before the service checks whether the project exists. Exact resulting error response is **Not confirmed from implementation**. Rate limit and authentication failures follow common behavior.
 
-```
-{
-  "message": "Description change successfull"
-}
+## Update project description
 
-```
+### Declared route: `PATCH /projects/{id}/description`
 
----
+Like the name route, the decorator's `{id}` does not correspond to the required handler parameter `project_id`; `project_id` is a query parameter and the path id is unused. Compatibility at application startup is **Not confirmed from implementation**.
 
-## 6. Delete Project (Delete)
+`description` is also a required query parameter. The handler trims it before saving. Rate limit: 5/minute.
 
-Removes a project from the system permanently. Only the project's owner can delete their own project.
+**Headers:** `Authorization: Bearer <access_token>`.
 
-| **PropertyTypeDescription** |                          |                         |
-| --------------------------- | ------------------------ | ----------------------- |
-| `method`                    | DELETE                   | -                       |
-| `path`                      | `/projects/{project_id}` | Project ID is required. |
+| Parameter | Location | Type | Required |
+|---|---|---|---:|
+| `id` | path | string | Yes |
+| `project_id` | query | string | Yes |
+| `description` | query | string | Yes |
 
-### ✅ Success Response (HTTP 200 OK)
-
-Confirms the deletion and returns a success message.
-
-```
-{
-  "message": "Project delete successfull."
-}
-
+```bash
+curl -X PATCH 'http://localhost:8000/projects/7b2b1d08-26ee-42bc-92e9-39d57a6df2f0/description?project_id=7b2b1d08-26ee-42bc-92e9-39d57a6df2f0&description=Updated%20experiment%20notes' \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN'
 ```
 
-### ❌ Error Handling (HTTP Status Codes)
+**Success (`200 OK`):** `{"message":"Description change successfull"}`. If the service does not find a project, it returns `{"message":"No project available."}` with `200`.
 
-| **ErrorDescriptionResponse Message** |                                |                                              |
-| ------------------------------------ | ------------------------------ | -------------------------------------------- |
-| `404 - Project not found`            | ID does not exist.             | "Project Not found"                          |
-| `403/Forbidden`                      | User doesn't own this project. | Access denied (enforced by ownership check). |
+## Delete project
 
----
+### `DELETE /projects/{project_id}`
 
-## 🔧 Request Schema Definition
+Deletes a matching project row. The route passes the authenticated user id and project id to the service; related database cascade behavior is not established by this handler. Rate limit: 5/minute.
 
-The following Pydantic models define the expected structure for each request body:
+**Headers:** `Authorization: Bearer <access_token>`. No body or query parameters.
 
-### `ProjectDetails` Model
-
-```
-class ProjectDetails(BaseModel):
-    projectName: str
-    description: Optional[str] = None
-
+```bash
+curl -X DELETE http://localhost:8000/projects/7b2b1d08-26ee-42bc-92e9-39d57a6df2f0 \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN'
 ```
 
----
+**Success (`200 OK`):**
 
-## 🛡️ Best Practices & Notes
+```json
+{"message":"Project delete successfull."}
+```
 
-1. **Ownership Control**: Do not attempt to access, edit, or delete a project without proper authentication and ownership verification.
-2. **Use Refresh Tokens**: Since these endpoints require user sessions, always ensure the `refresh_token` is stored securely for long-term token management.
-3. **Timestamps**: Every project update automatically records an `updated_at` timestamp in UTC. This is useful for auditing or change tracking.
-4. **Empty Strings**: The API considers empty strings (after `.strip()`) as invalid for the `projectName`.
-
----
-
-*Last Updated: [Insert Date]* *Version: 1.0.0*
+If no row is found, the service returns `{"message":"Project Not found"}` with `200`. The query is built with a Python `and` between SQLAlchemy expressions, so owner filtering is **Not confirmed from implementation**. Do not rely on an access-control guarantee from this behavior without correcting and verifying the implementation.
