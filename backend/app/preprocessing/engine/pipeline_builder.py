@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 
-from ..handlers import ColumnHandlers
+from ...service.handlers import ColumnHandlers
 from app.models import *
 from app.core.logger import get_logger
 
