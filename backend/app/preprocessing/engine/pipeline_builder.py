@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 
-from ..handlers import ColumnHandlers
+from ...service.handlers import ColumnHandlers
 from app.models import *
 from app.core.logger import get_logger
 
@@ -49,7 +49,8 @@ class PipelineBuilder:
         steps = []
         imputer = ColumnHandlers(column).build_imputer()
         encoder = ColumnHandlers(column).build_encoder()
-        scaler = ColumnHandlers(column).build_scaler()
+        scaler = None
+        # scaler = ColumnHandlers(column).build_scaler()
 
 
         if imputer is not None:

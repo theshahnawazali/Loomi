@@ -8,6 +8,7 @@ from app.models import *
 from app.schemas.training import Config, TrainRequest
 from app.preprocessing.engine.pipeline_builder import PipelineBuilder
 from app.tasks.run_training import run_training
+from app.tasks.save_config import save_configurations
 import uuid
 from app.core.limiter import limiter
 
@@ -39,5 +40,13 @@ def start_training(
         task = run_training.delay(
             training_id=training.id
         )
+
+        # config_task = save_configurations.delay(
+        #         config=body.preprocessing_config,
+        #         dataset_id=dataset_id
+        # )
         
         return {"training_id": training.id, "task_id" : task.id,"status": "queued"}
+        # return {
+        #         "task_id" : config_task.id,
+        # }

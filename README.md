@@ -424,12 +424,12 @@ A trained model is saved with `joblib` together with the fitted preprocessing pi
 - [x] Upload the trained model to storage, add a path column to `model` and create its row
 - [x] More algorithms (decision tree, gradient boosting)
 - [x] Scaling strategies (standard, min-max, robust)
-- [ ] Prediction endpoint
+- [x] Prediction endpoint
+- [x] Model comparison
 - [ ] Outlier handling
 - [ ] Feature engineering (for example extracting a title from a name, family size)
 - [ ] Feature selection
 - [ ] Multiple datasets per project
-- [ ] Model comparison
 - [ ] Explainability (SHAP)
 - [ ] Frontend
 

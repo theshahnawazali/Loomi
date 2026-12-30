@@ -13,7 +13,8 @@ celery = Celery(
     backend=REDIS_URL,
     include=[
         "app.tasks.profiling",
-        "app.tasks.run_training"
+        "app.tasks.run_training",
+        "app.tasks.save_config",
     ]
 )
 
