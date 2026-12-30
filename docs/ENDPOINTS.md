@@ -58,6 +58,15 @@ The path variables called `project_id` in the preview and full-dataset paths are
 |---|---|---:|---|---|
 | POST | `/projects/{dataset_id}/train` | Yes | 5/minute | [Training](./api/TRAINING.md#start-a-training-run) |
 
+## Models and predictions
+
+| Method | Path | Auth | Limit | Details |
+|---|---|---:|---|---|
+| GET | `/model/{dataset_id}` | Yes | 5/minute | [Models](./api/MODELS.md#list-models-for-a-dataset) |
+| GET | `/model/score/{dataset_id}/{unique_id}` | Yes | 5/minute | [Models](./api/MODELS.md#get-model-scores) |
+| POST | `/model/change-name` | Yes | 5/minute | [Models](./api/MODELS.md#change-model-name) |
+| POST | `/model/pridict` | Yes | 5/minute | [Models](./api/MODELS.md#make-a-prediction) |
+
 ## Inventory
 
-**27 HTTP routes** are documented: 23 application route declarations (2 system, 7 authentication, 6 project, 7 dataset, and 1 training) plus FastAPI's 4 automatically generated OpenAPI/interactive-documentation routes (`/docs`, `/docs/oauth2-redirect`, `/openapi.json`, and `/redoc`). Application startup behavior for the project name/description routes is flagged above.
+**31 HTTP routes** are documented: 27 application route declarations (2 system, 7 authentication, 6 project, 7 dataset, 1 training, and 4 model routes) plus FastAPI's 4 automatically generated OpenAPI/interactive-documentation routes (`/docs`, `/docs/oauth2-redirect`, `/openapi.json`, and `/redoc`). Application startup behavior for the project name/description routes is flagged above.
