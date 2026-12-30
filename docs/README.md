@@ -17,6 +17,7 @@ The endpoint paths in this guide are backend paths; they do not include `/api`.
 - [Projects](./api/PROJECTS.md)
 - [Datasets](./api/DATASETS.md)
 - [Training](./api/TRAINING.md)
+- [Models and predictions](./api/MODELS.md)
 - [Architecture overview](./overview.md)
 
 ## Common conventions
