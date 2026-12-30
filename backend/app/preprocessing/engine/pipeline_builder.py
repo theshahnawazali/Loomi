@@ -49,7 +49,8 @@ class PipelineBuilder:
         steps = []
         imputer = ColumnHandlers(column).build_imputer()
         encoder = ColumnHandlers(column).build_encoder()
-        scaler = ColumnHandlers(column).build_scaler()
+        scaler = None
+        # scaler = ColumnHandlers(column).build_scaler()
 
 
         if imputer is not None:

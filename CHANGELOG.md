@@ -11,7 +11,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-31
+
 ### Added
+- Prediction endpoint: trained models can now be loaded and used for predictions on new data.
 - Central logging module (`get_logger`, `configure_logging`) used across the backend.
 - `StorageService` for Supabase Storage with two kinds of clients: a cached client for the API
   and a fresh client per task for the Celery worker.
@@ -21,6 +24,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Trained model upload to the Supabase `models` bucket.
 
 ### Fixed
+- Training crashed with `KeyError: 'user_scale_strategy'` when a column had no scaling strategy set. Missing or `none` values now skip the scaler.
 - Celery worker failing with `Event loop is closed` and `bound to a different event loop`
   when the async Supabase client was reused across tasks. The worker now runs all async calls
   on one persistent event loop per process and uses its own client.

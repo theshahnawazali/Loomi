@@ -1,4 +1,5 @@
 import io
+import joblib
 import pandas as pd
 from app.models import *
 from sqlalchemy import select
@@ -43,7 +44,13 @@ class StorageService:
         self,
         path : str
     ):
-        pass
+        response = await self.client.storage.from_(self.MODEL_BUCKET).download(
+            path
+        )
+        
+        model = joblib.load(io.BytesIO(response))
+
+        return model
 
     async def delete_model(
         self,

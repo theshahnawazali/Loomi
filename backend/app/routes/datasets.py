@@ -30,9 +30,9 @@ async def upload_datasets(
     data: Annotated[str, Form()],
     file : UploadFile = File(...),
     db : Session = Depends(get_db),
-    storage: StorageService = Depends(get_storage),
     authorization = Depends(get_current_user)
 ):
+    storage = await StorageService.create()
     # 1. Parse and validate JSON form field
     try:
         data = UploadDatasets.model_validate_json(data)

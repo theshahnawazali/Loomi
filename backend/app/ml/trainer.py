@@ -2,6 +2,7 @@ import pandas as pd
 import joblib
 
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
 from app.preprocessing.engine.preprocessor import Preprocessor
 from app.preprocessing.engine.pipeline_builder import PipelineBuilder
 from app.ml.models.factory import get_model
@@ -40,6 +41,7 @@ class Trainer:
         self.model = None
         self.matrix = None
         self.score = None
+        self.model_pipeline = None
 
     def train(self, df: pd.DataFrame) -> dict:
         self._validate_data(df)
@@ -49,18 +51,32 @@ class Trainer:
         X_train, X_test, y_train, y_test = self._split_train_test(df)
 
         # Always preprocess: imputation, encoding and scaling come from the column config.
-        # Fit on train only, transform on test (prevents data leakage).
+        # Fit on train only, transform on test (prevents data leakage).       
         self.preprocessor = Preprocessor(self.preprocessor_config)
+        # X_train_t = self.preprocessor.fit_transform(X_train)
+        # X_test_t = self.preprocessor.transform(X_test)
+
+        print("Before preprocessing:")
+        print(X_train.head())
+
         X_train_t = self.preprocessor.fit_transform(X_train)
-        X_test_t = self.preprocessor.transform(X_test)
+
+        print("After preprocessing:")
+        print(X_train_t[:5])
 
         self.model = get_model(
             model=self.algorithm, task_type=self.task, params=self.hyperparams
         )
-        self.model.fit(X_train_t, y_train)
+
+        self.model_pipeline = Pipeline([
+            ("preprocessor", self.preprocessor.pipeline),
+            ("model", self.model)
+        ])
+        # self.model.fit(X_train_t, y_train)
+        self.model_pipeline.fit(X_train,y_train)
 
         self.matrix = Evaluator(self.task).evaluate(
-            self.model, X_train_t, y_train, X_test_t, y_test
+            self.model_pipeline, X_train, y_train, X_test, y_test
         )
 
         return {
@@ -91,16 +107,12 @@ class Trainer:
 
 
     def save(self, path: str) -> None:
+        if self.model_pipeline is None:
+            logger.info("Pipeline is None")
+
         joblib.dump(
-            {
-                "preprocessor": self.preprocessor.pipeline,
-                "model": self.model,
-                "features": [c["name"] for c in self.preprocessor_config["columns"]],
-                "target": self.target,
-                "task": self.task,
-                "algorithm": self.algorithm,
-            },
-            path,
+            self.model_pipeline,
+            path
         )
 
         logger.info("Model save successfully.")

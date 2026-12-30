@@ -1,12 +1,27 @@
+import pandas as pd
 from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from .storage import StorageService
+from sklearn.pipeline import Pipeline
 from app.models import *
 
 class ModelService:
     def __init__(self, db : Session):
         self.db = db
+
+    def get_all_model(
+            self,
+            dataset_id: UUID
+    ):
+        data = self.db.scalars(
+            select(Models).where(Models.dataset_id == dataset_id)
+        ).all()
+
+        if not data:
+            return "No Model found"
+
+        return data
 
     def get_model_scores(
         self,
@@ -61,5 +76,15 @@ class ModelService:
                 "message" : "unable to set model name",
             }
 
-    def new_pridiction(self):
-        pass
+    def new_pridiction(
+        self,
+        input_data : dict,
+        model : Pipeline,
+    ):
+        df = pd.DataFrame([input_data])
+
+        prediction = model.predict(df)
+
+        return {
+            "prediction": prediction.tolist()
+        }

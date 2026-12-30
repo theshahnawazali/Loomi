@@ -48,14 +48,14 @@ class ColumnHandlers:
     def build_scaler(self):
         """
         """
-        strategy = self.column["user_scale_strategy"]
-        strategy = getattr(strategy, "value", strategy)
+        # strategy = self.column["user_scale_strategy"]
+        # strategy = getattr(strategy, "value", strategy)
 
-        if strategy in (None, "none"):
-            return None
+        # if strategy in (None, "none"):
+        #     return None
 
-        facotry = SCALING_STRATEGIES.get(strategy)
-        if facotry is None:
-            raise Exception(f"Unknown scaling: {strategy}")
+        # facotry = SCALING_STRATEGIES.get(strategy)
+        # if facotry is None:
+        #     raise Exception(f"Unknown scaling: {strategy}")
 
-        return ("scaler", facotry())
+        # return ("scaler", facotry())
